@@ -245,7 +245,11 @@ export const TeacherDashboard = () => {
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <Button className="w-full" variant="outline">
+                      <Button 
+                        className="w-full" 
+                        variant="outline"
+                        onClick={() => navigate(`/view-students/${cls.id}`)}
+                      >
                         View Students
                       </Button>
                       <Button className="w-full">
