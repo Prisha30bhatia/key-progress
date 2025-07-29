@@ -90,12 +90,23 @@ export const ClassView = () => {
         .eq('user_id', classData.teacher_id)
         .maybeSingle();
 
+      if (teacherData) {
+        setTeacherProfile(teacherData);
+      } else {
+        // If no profile exists, try to get teacher info from auth.users metadata
+        const { data: authData } = await supabase.auth.admin.getUserById(classData.teacher_id);
+        if (authData.user) {
+          setTeacherProfile({
+            full_name: authData.user.user_metadata?.full_name || 'Teacher',
+            email: authData.user.email || 'Email not available'
+          });
+        }
+      }
+
       // Don't throw error if teacher profile doesn't exist
       if (teacherError && teacherError.code !== 'PGRST116') {
         throw teacherError;
       }
-
-      setTeacherProfile(teacherData);
     } catch (error: any) {
       toast({
         title: "Error",
@@ -297,8 +308,8 @@ export const ClassView = () => {
               <CardContent>
                 {teacherProfile ? (
                   <div className="space-y-2">
-                    <p className="font-semibold">{teacherProfile.full_name || 'Teacher'}</p>
-                    <p className="text-muted-foreground">{teacherProfile.email || 'Email not available'}</p>
+                    <p className="font-semibold">{teacherProfile.full_name}</p>
+                    <p className="text-muted-foreground">{teacherProfile.email}</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
