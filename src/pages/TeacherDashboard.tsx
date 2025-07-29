@@ -23,6 +23,48 @@ export const TeacherDashboard = () => {
 
   useEffect(() => {
     loadClasses();
+    
+    // Set up real-time listener for classes
+    const channel = supabase
+      .channel('classes-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'classes'
+        },
+        (payload) => {
+          // Add the new class to the list immediately
+          const newClass = {
+            ...payload.new,
+            student_count: 0 // New classes start with 0 students
+          } as Class;
+          setClasses(prev => [newClass, ...prev]);
+          
+          toast({
+            title: "Class created!",
+            description: `${newClass.class_name} has been created`,
+          });
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'classes'
+        },
+        () => {
+          // Reload classes when any class is updated
+          loadClasses();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
   const loadClasses = async () => {
@@ -95,12 +137,8 @@ export const TeacherDashboard = () => {
 
       if (error) throw error;
 
-      toast({
-        title: "Class created!",
-        description: `${className} has been created with code ${classCode}`,
-      });
-
-      loadClasses();
+      // Real-time will handle adding to the UI automatically
+      // No need to call loadClasses() or show toast here
     } catch (error: any) {
       toast({
         title: "Error",
@@ -125,7 +163,7 @@ export const TeacherDashboard = () => {
         .from('classes')
         .select('id')
         .eq('class_code', code)
-        .single();
+        .maybeSingle();
 
       if (!data) isUnique = true;
     }
