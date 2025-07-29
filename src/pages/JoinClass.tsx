@@ -77,11 +77,11 @@ export const JoinClass = () => {
       <div className="w-full max-w-md relative">
         <Button 
           variant="ghost" 
-          onClick={() => navigate('/')}
+          onClick={() => navigate('/student-dashboard')}
           className="absolute -top-16 left-0 gap-2 text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Home
+          Back to Dashboard
         </Button>
         
         <Card className="w-full">
