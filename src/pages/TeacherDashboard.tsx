@@ -119,57 +119,10 @@ export const TeacherDashboard = () => {
     navigate('/');
   };
 
-  const createNewClass = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const className = `Piano Class ${classes.length + 1}`;
-      const classCode = await generateUniqueClassCode();
-
-      const { error } = await supabase
-        .from('classes')
-        .insert({
-          teacher_id: user.id,
-          class_name: className,
-          class_code: classCode,
-        });
-
-      if (error) throw error;
-
-      // Real-time will handle adding to the UI automatically
-      // No need to call loadClasses() or show toast here
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      });
-    }
+  const createNewClass = () => {
+    navigate('/create-class');
   };
 
-  const generateUniqueClassCode = async (): Promise<string> => {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-    let code = '';
-    let isUnique = false;
-
-    while (!isUnique) {
-      code = '';
-      for (let i = 0; i < 6; i++) {
-        code += chars.charAt(Math.floor(Math.random() * chars.length));
-      }
-
-      const { data } = await supabase
-        .from('classes')
-        .select('id')
-        .eq('class_code', code)
-        .maybeSingle();
-
-      if (!data) isUnique = true;
-    }
-
-    return code;
-  };
 
   if (loading) {
     return (
