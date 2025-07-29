@@ -213,15 +213,7 @@ export const Messages = () => {
       <div className="mb-6">
         <Button 
           variant="ghost" 
-          onClick={() => {
-            if (currentUserRole === 'teacher') {
-              navigate('/teacher-dashboard');
-            } else if (currentUserRole === 'student') {
-              navigate('/student-dashboard');
-            } else {
-              navigate('/');
-            }
-          }}
+          onClick={() => navigate(`/class/${classId}`)}
           className="mb-4"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
