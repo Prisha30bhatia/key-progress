@@ -88,9 +88,12 @@ export const ClassView = () => {
         .from('profiles')
         .select('full_name, email')
         .eq('user_id', classData.teacher_id)
-        .single();
+        .maybeSingle();
 
-      if (teacherError) throw teacherError;
+      // Don't throw error if teacher profile doesn't exist
+      if (teacherError && teacherError.code !== 'PGRST116') {
+        throw teacherError;
+      }
 
       setTeacherProfile(teacherData);
     } catch (error: any) {
@@ -294,11 +297,14 @@ export const ClassView = () => {
               <CardContent>
                 {teacherProfile ? (
                   <div className="space-y-2">
-                    <p className="font-semibold">{teacherProfile.full_name}</p>
-                    <p className="text-muted-foreground">{teacherProfile.email}</p>
+                    <p className="font-semibold">{teacherProfile.full_name || 'Teacher'}</p>
+                    <p className="text-muted-foreground">{teacherProfile.email || 'Email not available'}</p>
                   </div>
                 ) : (
-                  <p className="text-muted-foreground">Loading teacher info...</p>
+                  <div className="space-y-2">
+                    <p className="font-semibold">Teacher</p>
+                    <p className="text-muted-foreground">Profile not available</p>
+                  </div>
                 )}
               </CardContent>
             </Card>
