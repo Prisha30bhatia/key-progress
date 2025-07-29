@@ -30,6 +30,7 @@ export const Messages = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState("");
   const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUserRole, setCurrentUserRole] = useState<string | null>(null);
   const [recipient, setRecipient] = useState<Participant | null>(null);
   const [loading, setLoading] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -52,6 +53,15 @@ export const Messages = () => {
           return;
         }
         setCurrentUser(user);
+
+        // Get current user's profile to determine role
+        const { data: currentUserProfile } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        
+        setCurrentUserRole(currentUserProfile?.role || null);
 
         // Get recipient profile
         const { data: recipientData, error: recipientError } = await supabase
@@ -203,7 +213,15 @@ export const Messages = () => {
       <div className="mb-6">
         <Button 
           variant="ghost" 
-          onClick={() => navigate('/')}
+          onClick={() => {
+            if (currentUserRole === 'teacher') {
+              navigate('/teacher-dashboard');
+            } else if (currentUserRole === 'student') {
+              navigate('/student-dashboard');
+            } else {
+              navigate('/');
+            }
+          }}
           className="mb-4"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
