@@ -18,6 +18,9 @@ export default {
 			}
 		},
 		extend: {
+			fontFamily: {
+				nunito: ['Nunito', 'sans-serif'],
+			},
 			colors: {
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
@@ -57,7 +60,9 @@ export default {
 					secondary: 'hsl(var(--music-secondary))',
 					accent: 'hsl(var(--music-accent))',
 					warm: 'hsl(var(--music-warm))',
-					cool: 'hsl(var(--music-cool))'
+					cool: 'hsl(var(--music-cool))',
+					success: 'hsl(var(--music-success))',
+					fun: 'hsl(var(--music-fun))'
 				},
 				sidebar: {
 					DEFAULT: 'hsl(var(--sidebar-background))',
@@ -69,6 +74,22 @@ export default {
 					border: 'hsl(var(--sidebar-border))',
 					ring: 'hsl(var(--sidebar-ring))'
 				}
+			},
+			backgroundImage: {
+				'gradient-primary': 'var(--gradient-primary)',
+				'gradient-warm': 'var(--gradient-warm)',
+				'gradient-fun': 'var(--gradient-fun)',
+				'gradient-hero': 'var(--gradient-hero)',
+				'gradient-card': 'var(--gradient-card)',
+				'gradient-accent': 'var(--gradient-accent)',
+			},
+			boxShadow: {
+				'primary': 'var(--shadow-primary)',
+				'warm': 'var(--shadow-warm)',
+				'fun': 'var(--shadow-fun)',
+				'soft': 'var(--shadow-soft)',
+				'medium': 'var(--shadow-medium)',
+				'strong': 'var(--shadow-strong)',
 			},
 			borderRadius: {
 				lg: 'var(--radius)',

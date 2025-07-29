@@ -8,52 +8,61 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Playful, vibrant color scheme inspired by the piano practice app */
+    --background: 35 100% 96%;
+    --foreground: 220 15% 20%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 220 15% 20%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 220 15% 20%;
 
-    --primary: 240 73% 25%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 207 90% 54%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 14% 96%;
-    --secondary-foreground: 220 9% 46%;
+    --secondary: 35 100% 85%;
+    --secondary-foreground: 220 15% 20%;
 
-    --muted: 220 14% 96%;
-    --muted-foreground: 220 9% 46%;
+    --muted: 35 50% 90%;
+    --muted-foreground: 220 15% 50%;
 
-    --accent: 38 92% 50%;
-    --accent-foreground: 0 0% 0%;
+    --accent: 195 100% 50%;
+    --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 240 73% 25%;
+    --border: 35 30% 85%;
+    --input: 0 0% 100%;
+    --ring: 207 90% 54%;
 
-    /* Music-inspired custom tokens */
-    --music-primary: 240 73% 25%;
-    --music-secondary: 260 60% 35%;
-    --music-accent: 38 92% 50%;
-    --music-warm: 25 95% 53%;
+    /* Vibrant themed colors inspired by the piano app */
+    --music-primary: 207 90% 54%;      /* Bright blue */
+    --music-secondary: 195 100% 50%;   /* Turquoise */
+    --music-accent: 14 100% 60%;       /* Coral/orange */
+    --music-warm: 45 100% 50%;         /* Golden yellow */
+    --music-success: 142 76% 36%;      /* Green for checkmarks */
+    --music-fun: 340 85% 65%;          /* Pink/magenta */
     --music-cool: 200 95% 40%;
     
-    /* Gradients */
-    --gradient-hero: linear-gradient(135deg, hsl(240 73% 25%) 0%, hsl(260 60% 35%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%) 0%, hsl(220 14% 98%) 100%);
-    --gradient-accent: linear-gradient(90deg, hsl(38 92% 50%) 0%, hsl(25 95% 53%) 100%);
+    /* Gradients for playful effects */
+    --gradient-hero: linear-gradient(135deg, hsl(var(--music-primary)), hsl(var(--music-secondary)));
+    --gradient-primary: linear-gradient(135deg, hsl(var(--music-primary)), hsl(var(--music-secondary)));
+    --gradient-warm: linear-gradient(135deg, hsl(var(--music-accent)), hsl(var(--music-warm)));
+    --gradient-fun: linear-gradient(135deg, hsl(var(--music-fun)), hsl(var(--music-accent)));
+    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%) 0%, hsl(35 100% 98%) 100%);
+    --gradient-accent: linear-gradient(90deg, hsl(var(--music-accent)) 0%, hsl(var(--music-warm)) 100%);
     
-    /* Shadows */
-    --shadow-soft: 0 2px 10px hsl(240 73% 25% / 0.1);
-    --shadow-medium: 0 8px 30px hsl(240 73% 25% / 0.15);
-    --shadow-strong: 0 20px 40px hsl(240 73% 25% / 0.2);
+    /* Shadows with color */
+    --shadow-primary: 0 10px 30px -10px hsl(var(--music-primary) / 0.3);
+    --shadow-warm: 0 10px 30px -10px hsl(var(--music-accent) / 0.3);
+    --shadow-fun: 0 4px 20px -4px hsl(var(--music-fun) / 0.25);
+    --shadow-soft: 0 2px 10px hsl(var(--music-primary) / 0.1);
+    --shadow-medium: 0 8px 30px hsl(var(--music-primary) / 0.15);
+    --shadow-strong: 0 20px 40px hsl(var(--music-primary) / 0.2);
 
-    --radius: 0.5rem;
+    --radius: 1rem;
 
     --sidebar-background: 0 0% 98%;
 
@@ -117,6 +126,10 @@ All colors MUST be HSL.
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-nunito;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-bold;
   }
 }
