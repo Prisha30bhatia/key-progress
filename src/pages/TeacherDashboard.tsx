@@ -249,7 +249,7 @@ export const TeacherDashboard = () => {
                         View Students
                       </Button>
                       <Button className="w-full">
-                        Review Recordings
+                        Broadcast Announcement
                       </Button>
                     </div>
                   </CardContent>
