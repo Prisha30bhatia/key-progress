@@ -1,0 +1,34 @@
+import { Button } from "@/components/ui/button";
+import { Music, Users, BookOpen, BarChart3 } from "lucide-react";
+
+export const Navigation = () => {
+  return (
+    <nav className="fixed top-0 w-full bg-white/95 backdrop-blur-sm border-b border-border z-50">
+      <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Music className="h-8 w-8 text-music-primary" />
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-music-primary to-music-secondary bg-clip-text text-transparent">
+            PianoMentor
+          </h1>
+        </div>
+        
+        <div className="hidden md:flex items-center gap-8">
+          <a href="#features" className="text-foreground hover:text-music-primary transition-colors">
+            Features
+          </a>
+          <a href="#how-it-works" className="text-foreground hover:text-music-primary transition-colors">
+            How it Works
+          </a>
+          <a href="#pricing" className="text-foreground hover:text-music-primary transition-colors">
+            Pricing
+          </a>
+        </div>
+        
+        <div className="flex items-center gap-4">
+          <Button variant="ghost">Sign In</Button>
+          <Button variant="hero">Get Started</Button>
+        </div>
+      </div>
+    </nav>
+  );
+};
