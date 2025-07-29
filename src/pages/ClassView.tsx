@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, useParams } from "react-router-dom";
-import { Music, Upload, ArrowLeft, User, Play, Clock, FileAudio, BookOpen, CheckCircle } from "lucide-react";
+import { Music, Upload, ArrowLeft, User, Play, Clock, FileAudio, BookOpen, CheckCircle, MessageCircle } from "lucide-react";
 
 interface Class {
   id: string;
@@ -300,14 +300,34 @@ export const ClassView = () => {
               </CardHeader>
               <CardContent>
                 {teacherProfile ? (
-                  <div className="space-y-2">
-                    <p className="font-semibold">{teacherProfile.full_name}</p>
-                    <p className="text-muted-foreground">{teacherProfile.email}</p>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <p className="font-semibold">{teacherProfile.full_name}</p>
+                      <p className="text-muted-foreground">{teacherProfile.email}</p>
+                    </div>
+                    <Button 
+                      onClick={() => navigate(`/messages/${classId}/${classData.teacher_id}`)}
+                      className="w-full"
+                      variant="outline"
+                    >
+                      <MessageCircle className="h-4 w-4 mr-2" />
+                      Message {teacherProfile.full_name}
+                    </Button>
                   </div>
                 ) : (
-                  <div className="space-y-2">
-                    <p className="font-semibold">Teacher</p>
-                    <p className="text-muted-foreground">Profile not available</p>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <p className="font-semibold">Teacher</p>
+                      <p className="text-muted-foreground">Profile not available</p>
+                    </div>
+                    <Button 
+                      onClick={() => navigate(`/messages/${classId}/${classData.teacher_id}`)}
+                      className="w-full"
+                      variant="outline"
+                    >
+                      <MessageCircle className="h-4 w-4 mr-2" />
+                      Message Teacher
+                    </Button>
                   </div>
                 )}
               </CardContent>

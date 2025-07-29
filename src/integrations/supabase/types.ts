@@ -86,6 +86,42 @@ export type Database = {
         }
         Relationships: []
       }
+      messages: {
+        Row: {
+          class_id: string
+          content: string
+          created_at: string
+          id: string
+          read_at: string | null
+          recipient_id: string
+          sender_id: string
+          sent_at: string
+          updated_at: string
+        }
+        Insert: {
+          class_id: string
+          content: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          recipient_id: string
+          sender_id: string
+          sent_at?: string
+          updated_at?: string
+        }
+        Update: {
+          class_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          recipient_id?: string
+          sender_id?: string
+          sent_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       practice_sessions: {
         Row: {
           class_id: string

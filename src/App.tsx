@@ -13,6 +13,7 @@ import { StudentDashboard } from "./pages/StudentDashboard";
 import { CreateClass } from "./pages/CreateClass";
 import { ViewStudents } from "./pages/ViewStudents";
 import { ClassView } from "./pages/ClassView";
+import { Messages } from "./pages/Messages";
 
 const queryClient = new QueryClient();
 
@@ -32,6 +33,7 @@ const App = () => (
           <Route path="/create-class" element={<CreateClass />} />
           <Route path="/view-students/:classId" element={<ViewStudents />} />
           <Route path="/class/:classId" element={<ClassView />} />
+          <Route path="/messages/:classId/:userId" element={<Messages />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
