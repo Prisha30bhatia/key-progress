@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import { Music, Users } from "lucide-react";
+import { Music, Users, ArrowLeft } from "lucide-react";
 
 export const JoinClass = () => {
   const [classCode, setClassCode] = useState("");
@@ -74,7 +74,17 @@ export const JoinClass = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-secondary/30 to-background flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">
+      <div className="w-full max-w-md relative">
+        <Button 
+          variant="ghost" 
+          onClick={() => navigate('/')}
+          className="absolute -top-16 left-0 gap-2 text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to Home
+        </Button>
+        
+        <Card className="w-full">
         <CardHeader className="text-center space-y-4">
           <div className="flex items-center justify-center gap-2">
             <Music className="h-8 w-8 text-music-primary" />
@@ -114,7 +124,8 @@ export const JoinClass = () => {
             </Button>
           </form>
         </CardContent>
-      </Card>
+        </Card>
+      </div>
     </div>
   );
 };
