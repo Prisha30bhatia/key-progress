@@ -90,18 +90,11 @@ export const ClassView = () => {
         .eq('user_id', classData.teacher_id)
         .maybeSingle();
 
-      if (teacherData) {
-        setTeacherProfile(teacherData);
-      } else {
-        // If no profile exists, try to get teacher info from auth.users metadata
-        const { data: authData } = await supabase.auth.admin.getUserById(classData.teacher_id);
-        if (authData.user) {
-          setTeacherProfile({
-            full_name: authData.user.user_metadata?.full_name || 'Teacher',
-            email: authData.user.email || 'Email not available'
-          });
-        }
-      }
+      // Set teacher profile or fallback
+      setTeacherProfile(teacherData || {
+        full_name: 'Teacher',
+        email: 'Email not available'
+      });
 
       // Don't throw error if teacher profile doesn't exist
       if (teacherError && teacherError.code !== 'PGRST116') {
