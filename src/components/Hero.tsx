@@ -25,11 +25,11 @@ export const Hero = () => {
             </div>
             
             <div className="flex flex-wrap gap-4">
-              <Button variant="hero" size="lg" className="gap-2" onClick={() => navigate('/auth')}>
+              <Button variant="hero" size="lg" className="gap-2" onClick={() => navigate('/auth?mode=signin')}>
                 <Play className="h-5 w-5" />
                 Teacher Dashboard
               </Button>
-              <Button variant="accent" size="lg" className="gap-2" onClick={() => navigate('/auth')}>
+              <Button variant="accent" size="lg" className="gap-2" onClick={() => navigate('/auth?mode=signup')}>
                 <Upload className="h-5 w-5" />
                 Student Portal
               </Button>
