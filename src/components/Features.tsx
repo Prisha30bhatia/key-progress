@@ -4,38 +4,38 @@ import { Upload, Piano, BarChart3, Users, Clock, Award } from "lucide-react";
 const features = [
   {
     icon: Upload,
-    title: "Sheet Music Upload",
-    description: "Easily upload and manage sheet music for your students. Support for PDF, MIDI, and image formats.",
+    title: "Practice Recording Upload",
+    description: "Students easily upload their practice session recordings from home. Support for audio and video formats.",
     gradient: "from-music-accent to-music-warm"
   },
   {
     icon: Piano,
-    title: "Interactive Piano",
-    description: "Virtual piano interface with real-time feedback and accuracy tracking for student practice sessions.",
+    title: "Audio Analysis",
+    description: "Advanced audio processing analyzes timing, pitch accuracy, and technique for detailed performance insights.",
     gradient: "from-music-primary to-music-secondary"
   },
   {
     icon: BarChart3,
-    title: "Progress Tracking",
-    description: "Comprehensive analytics and progress reports to monitor student improvement over time.",
+    title: "Practice Progress Tracking",
+    description: "Monitor student practice frequency, duration, and improvement over time with visual analytics.",
     gradient: "from-music-cool to-music-primary"
   },
   {
     icon: Users,
-    title: "Student Management",
-    description: "Organize your students, assign lessons, and track their individual learning journeys.",
+    title: "Teacher Dashboard",
+    description: "Centralized dashboard for teachers to review all student submissions and provide comprehensive feedback.",
     gradient: "from-music-secondary to-music-accent"
   },
   {
     icon: Clock,
-    title: "Practice Logs",
-    description: "Students can log practice time and teachers can review session recordings and feedback.",
+    title: "Practice Session Review",
+    description: "Teachers can review recorded practice sessions and provide timestamped feedback and guidance.",
     gradient: "from-music-warm to-music-cool"
   },
   {
     icon: Award,
-    title: "Achievement System",
-    description: "Motivate students with badges, certificates, and milestone celebrations.",
+    title: "Performance Assessment",
+    description: "Detailed scoring system tracks technical accuracy, musical expression, and overall progress.",
     gradient: "from-music-accent to-music-primary"
   }
 ];
@@ -48,11 +48,11 @@ export const Features = () => {
           <h2 className="text-4xl font-bold mb-4">
             Everything You Need to 
             <span className="block bg-gradient-to-r from-music-primary to-music-accent bg-clip-text text-transparent">
-              Teach Piano Online
+              Monitor Student Practice
             </span>
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Our comprehensive platform provides all the tools teachers and students need for effective online piano education.
+            Our comprehensive platform enables teachers to effectively monitor and assess student practice sessions from anywhere.
           </p>
         </div>
         

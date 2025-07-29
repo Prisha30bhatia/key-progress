@@ -10,25 +10,25 @@ export const Hero = () => {
           <div className="space-y-8">
             <div className="space-y-4">
               <h2 className="text-5xl lg:text-6xl font-bold leading-tight">
-                Transform Piano
+                Monitor Student Practice
                 <span className="block bg-gradient-to-r from-music-primary via-music-secondary to-music-accent bg-clip-text text-transparent">
-                  Learning Forever
+                  From Anywhere
                 </span>
               </h2>
               <p className="text-xl text-muted-foreground leading-relaxed">
-                Connect piano teachers with students through our innovative platform. 
-                Upload sheet music, track progress, and provide real-time feedback from anywhere.
+                Empower piano teachers to monitor student practice sessions from home. 
+                Students upload recordings, teachers provide feedback, and progress is tracked seamlessly.
               </p>
             </div>
             
             <div className="flex flex-wrap gap-4">
               <Button variant="hero" size="lg" className="gap-2">
                 <Play className="h-5 w-5" />
-                Start Teaching
+                Teacher Dashboard
               </Button>
               <Button variant="accent" size="lg" className="gap-2">
-                <Users className="h-5 w-5" />
-                Find a Teacher
+                <Upload className="h-5 w-5" />
+                Student Portal
               </Button>
             </div>
             
