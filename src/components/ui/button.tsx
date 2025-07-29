@@ -18,7 +18,7 @@ const buttonVariants = cva(
           "bg-gradient-warm text-white shadow-warm hover:shadow-lg",
         ghost: "hover:bg-music-primary/10 hover:text-music-primary",
         link: "text-music-primary underline-offset-4 hover:underline font-semibold",
-        hero: "bg-white/20 text-white border-2 border-white/30 backdrop-blur-sm hover:bg-white/30 shadow-lg",
+        hero: "bg-music-primary text-white hover:bg-music-secondary shadow-lg border-2 border-music-primary/20",
         accent: "bg-gradient-fun text-white shadow-fun hover:shadow-lg",
         music: "bg-music-primary text-white hover:bg-music-secondary hover:shadow-md border border-music-primary/20",
         success: "bg-music-success text-white hover:bg-music-success/90 shadow-md",
