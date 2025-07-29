@@ -58,9 +58,21 @@ export const Messages = () => {
           .from('profiles')
           .select('*')
           .eq('user_id', userId)
-          .single();
+          .maybeSingle();
 
-        if (recipientError) {
+        if (recipientData) {
+          setRecipient(recipientData);
+        } else {
+          // If no profile exists, set fallback name
+          setRecipient({
+            id: userId,
+            full_name: 'Teacher',
+            email: 'Email not available'
+          });
+        }
+
+        // Don't throw error if recipient profile doesn't exist
+        if (recipientError && recipientError.code !== 'PGRST116') {
           toast({
             title: "Error",
             description: "Could not load recipient information",
@@ -68,8 +80,6 @@ export const Messages = () => {
           });
           return;
         }
-
-        setRecipient(recipientData);
 
         // Load messages
         const { data: messagesData, error: messagesError } = await supabase
