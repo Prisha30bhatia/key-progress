@@ -165,7 +165,7 @@ export const StudentDashboard = () => {
                           Upload Recording
                         </Button>
                         <Button className="w-full" variant="outline">
-                          View Feedback
+                          View Class
                         </Button>
                       </div>
                     </CardContent>
