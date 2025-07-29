@@ -1,8 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Play, Users, Upload } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import heroImage from "@/assets/piano-hero.jpg";
 
 export const Hero = () => {
+  const navigate = useNavigate();
+  
   return (
     <section className="pt-20 pb-16 bg-gradient-to-br from-background via-secondary/30 to-background">
       <div className="container mx-auto px-4">
@@ -22,11 +25,11 @@ export const Hero = () => {
             </div>
             
             <div className="flex flex-wrap gap-4">
-              <Button variant="hero" size="lg" className="gap-2" onClick={() => window.location.href = '/auth'}>
+              <Button variant="hero" size="lg" className="gap-2" onClick={() => navigate('/auth')}>
                 <Play className="h-5 w-5" />
                 Teacher Dashboard
               </Button>
-              <Button variant="accent" size="lg" className="gap-2" onClick={() => window.location.href = '/auth'}>
+              <Button variant="accent" size="lg" className="gap-2" onClick={() => navigate('/auth')}>
                 <Upload className="h-5 w-5" />
                 Student Portal
               </Button>
