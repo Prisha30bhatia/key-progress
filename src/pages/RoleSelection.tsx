@@ -51,7 +51,7 @@ export const RoleSelection = () => {
 
       toast({
         title: "Profile created successfully",
-        description: `Welcome to PianoMentor as a ${role}!`,
+        description: `Welcome to Zenshin Practice as a ${role}!`,
       });
     } catch (error: any) {
       toast({
@@ -94,7 +94,7 @@ export const RoleSelection = () => {
           <div className="flex items-center justify-center gap-2">
             <Music className="h-12 w-12 text-music-primary" />
             <h1 className="text-4xl font-bold bg-gradient-to-r from-music-primary to-music-secondary bg-clip-text text-transparent">
-              PianoMentor
+              Zenshin Practice
             </h1>
           </div>
           <h2 className="text-3xl font-bold">Choose Your Role</h2>

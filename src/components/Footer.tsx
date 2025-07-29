@@ -8,7 +8,7 @@ export const Footer = () => {
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <Music className="h-8 w-8" />
-              <h3 className="text-2xl font-bold">PianoMentor</h3>
+              <h3 className="text-2xl font-bold">Zenshin Practice</h3>
             </div>
             <p className="text-white/80 leading-relaxed">
               Transforming piano education through innovative technology and personalized learning experiences.
@@ -40,7 +40,7 @@ export const Footer = () => {
             <div className="space-y-3 text-white/80">
               <div className="flex items-center gap-3">
                 <Mail className="h-5 w-5" />
-                <span>hello@pianomentor.com</span>
+                <span>hello@zenshinpractice.com</span>
               </div>
               <div className="flex items-center gap-3">
                 <Phone className="h-5 w-5" />
@@ -55,7 +55,7 @@ export const Footer = () => {
         </div>
         
         <div className="border-t border-white/20 mt-12 pt-8 text-center text-white/60">
-          <p>&copy; 2024 PianoMentor. All rights reserved.</p>
+          <p>&copy; 2024 Zenshin Practice. All rights reserved.</p>
         </div>
       </div>
     </footer>

@@ -79,7 +79,7 @@ export const JoinClass = () => {
           <div className="flex items-center justify-center gap-2">
             <Music className="h-8 w-8 text-music-primary" />
             <h1 className="text-2xl font-bold bg-gradient-to-r from-music-primary to-music-secondary bg-clip-text text-transparent">
-              PianoMentor
+              Zenshin Practice
             </h1>
           </div>
           <div className="mx-auto w-16 h-16 bg-gradient-to-br from-music-accent to-music-warm rounded-full flex items-center justify-center">

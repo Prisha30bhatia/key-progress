@@ -151,7 +151,7 @@ export const TeacherDashboard = () => {
           <div className="flex items-center gap-2">
             <Music className="h-8 w-8 text-music-primary" />
             <h1 className="text-2xl font-bold bg-gradient-to-r from-music-primary to-music-secondary bg-clip-text text-transparent">
-              PianoMentor
+              Zenshin Practice
             </h1>
           </div>
           <Button onClick={handleSignOut} variant="ghost" className="gap-2">

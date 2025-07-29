@@ -38,7 +38,7 @@ export const HowItWorks = () => {
             How It Works
           </h2>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Get started with PianoMentor in four simple steps
+            Get started with Zenshin Practice in four simple steps
           </p>
         </div>
         
