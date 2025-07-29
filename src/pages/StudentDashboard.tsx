@@ -164,7 +164,11 @@ export const StudentDashboard = () => {
                           <Upload className="h-4 w-4" />
                           Upload Recording
                         </Button>
-                        <Button className="w-full" variant="outline">
+                        <Button 
+                          className="w-full" 
+                          variant="outline"
+                          onClick={() => navigate(`/class/${cls.id}`)}
+                        >
                           View Class
                         </Button>
                       </div>

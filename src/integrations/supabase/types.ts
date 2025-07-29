@@ -41,6 +41,51 @@ export type Database = {
         }
         Relationships: []
       }
+      practice_sessions: {
+        Row: {
+          class_id: string
+          description: string | null
+          duration: number | null
+          feedback: string | null
+          file_name: string | null
+          file_size: number | null
+          file_url: string | null
+          id: string
+          student_id: string
+          teacher_feedback_at: string | null
+          title: string
+          uploaded_at: string
+        }
+        Insert: {
+          class_id: string
+          description?: string | null
+          duration?: number | null
+          feedback?: string | null
+          file_name?: string | null
+          file_size?: number | null
+          file_url?: string | null
+          id?: string
+          student_id: string
+          teacher_feedback_at?: string | null
+          title: string
+          uploaded_at?: string
+        }
+        Update: {
+          class_id?: string
+          description?: string | null
+          duration?: number | null
+          feedback?: string | null
+          file_name?: string | null
+          file_size?: number | null
+          file_url?: string | null
+          id?: string
+          student_id?: string
+          teacher_feedback_at?: string | null
+          title?: string
+          uploaded_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
