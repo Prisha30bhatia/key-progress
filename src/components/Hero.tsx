@@ -22,11 +22,11 @@ export const Hero = () => {
             </div>
             
             <div className="flex flex-wrap gap-4">
-              <Button variant="hero" size="lg" className="gap-2">
+              <Button variant="hero" size="lg" className="gap-2" onClick={() => window.location.href = '/auth'}>
                 <Play className="h-5 w-5" />
                 Teacher Dashboard
               </Button>
-              <Button variant="accent" size="lg" className="gap-2">
+              <Button variant="accent" size="lg" className="gap-2" onClick={() => window.location.href = '/auth'}>
                 <Upload className="h-5 w-5" />
                 Student Portal
               </Button>

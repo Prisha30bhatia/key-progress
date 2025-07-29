@@ -25,8 +25,8 @@ export const Navigation = () => {
         </div>
         
         <div className="flex items-center gap-4">
-          <Button variant="ghost">Sign In</Button>
-          <Button variant="hero">Get Started</Button>
+          <Button variant="ghost" onClick={() => window.location.href = '/auth'}>Sign In</Button>
+          <Button variant="hero" onClick={() => window.location.href = '/auth'}>Get Started</Button>
         </div>
       </div>
     </nav>
