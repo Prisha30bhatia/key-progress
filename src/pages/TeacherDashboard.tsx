@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import { Music, Users, Copy, LogOut, Plus } from "lucide-react";
+import { Music, Users, Copy, LogOut, Plus, Trash2 } from "lucide-react";
 
 interface Class {
   id: string;
@@ -123,6 +123,31 @@ export const TeacherDashboard = () => {
     navigate('/create-class');
   };
 
+  const deleteClass = async (classId: string, className: string) => {
+    try {
+      const { error } = await supabase
+        .from('classes')
+        .delete()
+        .eq('id', classId);
+
+      if (error) throw error;
+
+      // Remove from local state
+      setClasses(prev => prev.filter(cls => cls.id !== classId));
+      
+      toast({
+        title: "Class deleted",
+        description: `${className} has been deleted`,
+      });
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
 
   if (loading) {
     return (
@@ -190,7 +215,17 @@ export const TeacherDashboard = () => {
                   <CardHeader>
                     <CardTitle className="flex items-center justify-between">
                       {cls.class_name}
-                      <Badge variant="secondary">{cls.student_count} students</Badge>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="secondary">{cls.student_count} students</Badge>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => deleteClass(cls.id, cls.class_name)}
+                          className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
