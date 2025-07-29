@@ -1,7 +1,10 @@
 import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
 import { Music, Users, BookOpen, BarChart3 } from "lucide-react";
 
 export const Navigation = () => {
+  const navigate = useNavigate();
+  
   return (
     <nav className="fixed top-0 w-full bg-white/95 backdrop-blur-sm border-b border-border z-50">
       <div className="container mx-auto px-4 py-4 flex items-center justify-between">
@@ -25,8 +28,8 @@ export const Navigation = () => {
         </div>
         
         <div className="flex items-center gap-4">
-          <Button variant="ghost" onClick={() => window.location.href = '/auth'}>Sign In</Button>
-          <Button variant="hero" onClick={() => window.location.href = '/auth'}>Get Started</Button>
+          <Button variant="ghost" onClick={() => navigate('/auth?mode=signin')}>Sign In</Button>
+          <Button variant="hero" onClick={() => navigate('/auth?mode=signup')}>Get Started</Button>
         </div>
       </div>
     </nav>
