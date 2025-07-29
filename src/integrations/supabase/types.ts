@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      assignments: {
+        Row: {
+          assigned_at: string
+          class_id: string
+          completed_at: string | null
+          difficulty_level: string | null
+          due_date: string | null
+          id: string
+          notes: string | null
+          piece_composer: string | null
+          piece_description: string | null
+          piece_title: string
+          student_id: string | null
+          teacher_id: string
+        }
+        Insert: {
+          assigned_at?: string
+          class_id: string
+          completed_at?: string | null
+          difficulty_level?: string | null
+          due_date?: string | null
+          id?: string
+          notes?: string | null
+          piece_composer?: string | null
+          piece_description?: string | null
+          piece_title: string
+          student_id?: string | null
+          teacher_id: string
+        }
+        Update: {
+          assigned_at?: string
+          class_id?: string
+          completed_at?: string | null
+          difficulty_level?: string | null
+          due_date?: string | null
+          id?: string
+          notes?: string | null
+          piece_composer?: string | null
+          piece_description?: string | null
+          piece_title?: string
+          student_id?: string | null
+          teacher_id?: string
+        }
+        Relationships: []
+      }
       classes: {
         Row: {
           class_code: string

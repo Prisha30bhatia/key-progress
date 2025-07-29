@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, useParams } from "react-router-dom";
-import { Music, Upload, ArrowLeft, User, Play, Clock, FileAudio } from "lucide-react";
+import { Music, Upload, ArrowLeft, User, Play, Clock, FileAudio, BookOpen, CheckCircle } from "lucide-react";
 
 interface Class {
   id: string;
@@ -31,10 +31,23 @@ interface PracticeSession {
   feedback: string;
 }
 
+interface Assignment {
+  id: string;
+  piece_title: string;
+  piece_composer: string;
+  piece_description: string;
+  difficulty_level: string;
+  due_date: string;
+  assigned_at: string;
+  completed_at: string | null;
+  notes: string;
+}
+
 export const ClassView = () => {
   const { classId } = useParams();
   const [classData, setClassData] = useState<Class | null>(null);
   const [teacherProfile, setTeacherProfile] = useState<TeacherProfile | null>(null);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [practiceSessions, setPracticeSessions] = useState<PracticeSession[]>([]);
   const [uploading, setUploading] = useState(false);
   const [title, setTitle] = useState("");
@@ -46,6 +59,7 @@ export const ClassView = () => {
   useEffect(() => {
     if (classId) {
       loadClassData();
+      loadAssignments();
       loadPracticeSessions();
     }
   }, [classId]);
@@ -87,6 +101,50 @@ export const ClassView = () => {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadAssignments = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('assignments')
+        .select('*')
+        .eq('class_id', classId)
+        .order('assigned_at', { ascending: false });
+
+      if (error) throw error;
+
+      setAssignments(data || []);
+    } catch (error: any) {
+      toast({
+        title: "Error loading assignments",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const markAssignmentComplete = async (assignmentId: string) => {
+    try {
+      const { error } = await supabase
+        .from('assignments')
+        .update({ completed_at: new Date().toISOString() })
+        .eq('id', assignmentId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Assignment marked complete",
+        description: "Great job finishing this piece!",
+      });
+
+      loadAssignments();
+    } catch (error: any) {
+      toast({
+        title: "Error updating assignment",
+        description: error.message,
+        variant: "destructive",
+      });
     }
   };
 
@@ -284,6 +342,90 @@ export const ClassView = () => {
                 </div>
                 {uploading && (
                   <p className="text-sm text-muted-foreground">Uploading...</p>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Assigned Pieces */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5" />
+                  Assigned Pieces
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {assignments.length === 0 ? (
+                  <div className="text-center py-8">
+                    <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <p className="text-muted-foreground">No pieces assigned yet</p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {assignments.map((assignment) => (
+                      <Card key={assignment.id} className="border-l-4 border-l-music-accent">
+                        <CardContent className="p-4">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-2">
+                                <h3 className="font-semibold">{assignment.piece_title}</h3>
+                                {assignment.difficulty_level && (
+                                  <Badge 
+                                    variant="secondary"
+                                    className={
+                                      assignment.difficulty_level === 'Beginner' ? 'bg-green-100 text-green-800' :
+                                      assignment.difficulty_level === 'Intermediate' ? 'bg-yellow-100 text-yellow-800' :
+                                      'bg-red-100 text-red-800'
+                                    }
+                                  >
+                                    {assignment.difficulty_level}
+                                  </Badge>
+                                )}
+                                {assignment.completed_at && (
+                                  <Badge variant="outline" className="text-green-600 border-green-600">
+                                    <CheckCircle className="h-3 w-3 mr-1" />
+                                    Completed
+                                  </Badge>
+                                )}
+                              </div>
+                              {assignment.piece_composer && (
+                                <p className="text-sm text-muted-foreground">by {assignment.piece_composer}</p>
+                              )}
+                              {assignment.piece_description && (
+                                <p className="text-sm mt-1">{assignment.piece_description}</p>
+                              )}
+                              <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
+                                <span>Assigned: {new Date(assignment.assigned_at).toLocaleDateString()}</span>
+                                {assignment.due_date && (
+                                  <span className="flex items-center gap-1">
+                                    <Clock className="h-3 w-3" />
+                                    Due: {new Date(assignment.due_date).toLocaleDateString()}
+                                  </span>
+                                )}
+                              </div>
+                              {assignment.notes && (
+                                <div className="mt-2 p-2 bg-muted rounded text-sm">
+                                  <span className="font-medium">Teacher Notes: </span>
+                                  {assignment.notes}
+                                </div>
+                              )}
+                            </div>
+                            {!assignment.completed_at && (
+                              <Button 
+                                size="sm" 
+                                variant="outline" 
+                                onClick={() => markAssignmentComplete(assignment.id)}
+                                className="ml-4"
+                              >
+                                <CheckCircle className="h-3 w-3 mr-1" />
+                                Mark Complete
+                              </Button>
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
                 )}
               </CardContent>
             </Card>

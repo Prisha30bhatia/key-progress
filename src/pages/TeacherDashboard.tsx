@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import { Music, Users, Copy, LogOut, Plus, Trash2 } from "lucide-react";
+import { Music, Users, Copy, LogOut, Plus, Trash2, BookOpen } from "lucide-react";
+import { AssignmentManager } from "@/components/AssignmentManager";
 
 interface Class {
   id: string;
@@ -17,6 +18,7 @@ interface Class {
 
 export const TeacherDashboard = () => {
   const [classes, setClasses] = useState<Class[]>([]);
+  const [selectedClassForAssignments, setSelectedClassForAssignments] = useState<Class | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -252,13 +254,36 @@ export const TeacherDashboard = () => {
                       >
                         View Students
                       </Button>
-                      <Button className="w-full">
-                        Broadcast Announcement
+                      <Button 
+                        className="w-full"
+                        onClick={() => setSelectedClassForAssignments(cls)}
+                        variant="outline"
+                      >
+                        <BookOpen className="h-4 w-4 mr-2" />
+                        Manage Assignments
                       </Button>
                     </div>
                   </CardContent>
                 </Card>
               ))}
+            </div>
+          )}
+          
+          {selectedClassForAssignments && (
+            <div className="mt-8">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xl font-semibold">Assignment Management</h3>
+                <Button 
+                  variant="outline" 
+                  onClick={() => setSelectedClassForAssignments(null)}
+                >
+                  Close
+                </Button>
+              </div>
+              <AssignmentManager 
+                classId={selectedClassForAssignments.id}
+                className={selectedClassForAssignments.class_name}
+              />
             </div>
           )}
         </div>
