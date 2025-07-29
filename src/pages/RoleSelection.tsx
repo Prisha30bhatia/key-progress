@@ -18,15 +18,34 @@ export const RoleSelection = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("No user found");
 
-      // Create or update profile
-      const { error: profileError } = await supabase
+      // Create or update profile - check if profile already exists
+      const { data: existingProfile } = await supabase
         .from('profiles')
-        .upsert({
-          user_id: user.id,
-          email: user.email!,
-          full_name: user.user_metadata?.full_name || '',
-          role: role,
-        });
+        .select('id, role')
+        .eq('user_id', user.id)
+        .single();
+
+      let profileError = null;
+      
+      if (existingProfile) {
+        // Update existing profile
+        const { error } = await supabase
+          .from('profiles')
+          .update({ role: role })
+          .eq('user_id', user.id);
+        profileError = error;
+      } else {
+        // Create new profile
+        const { error } = await supabase
+          .from('profiles')
+          .insert({
+            user_id: user.id,
+            email: user.email!,
+            full_name: user.user_metadata?.full_name || '',
+            role: role,
+          });
+        profileError = error;
+      }
 
       if (profileError) throw profileError;
 

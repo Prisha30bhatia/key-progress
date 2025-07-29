@@ -101,6 +101,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      is_student_in_class: {
+        Args: { class_id: string }
+        Returns: boolean
+      }
+      is_teacher_of_class: {
+        Args: { class_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
