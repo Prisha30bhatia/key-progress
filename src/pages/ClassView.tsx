@@ -448,7 +448,7 @@ export const ClassView = () => {
                                 className="ml-4"
                               >
                                 <CheckCircle className="h-3 w-3 mr-1" />
-                                Mark Complete
+                                View Assignment
                               </Button>
                             )}
                           </div>
