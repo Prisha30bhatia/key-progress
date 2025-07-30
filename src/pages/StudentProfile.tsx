@@ -236,19 +236,31 @@ export const StudentProfile = () => {
         if (!fileData) return; // Upload failed
       }
 
+      // Prepare assignment data, ensuring empty strings are converted to null
+      const assignmentData = {
+        ...newAssignment,
+        teacher_id: user.id,
+        class_id: classId,
+        student_id: studentId,
+        due_date: newAssignment.due_date || null,
+        difficulty_level: newAssignment.difficulty_level || null, // Convert empty string to null
+        piece_composer: newAssignment.piece_composer || null,
+        piece_description: newAssignment.piece_description || null,
+        notes: newAssignment.notes || null,
+        sheet_music_url: fileData?.url || null,
+        sheet_music_filename: fileData?.filename || null
+      };
+
+      console.log('Creating assignment with data:', assignmentData);
+
       const { error } = await supabase
         .from('assignments')
-        .insert({
-          ...newAssignment,
-          teacher_id: user.id,
-          class_id: classId,
-          student_id: studentId,
-          due_date: newAssignment.due_date || null,
-          sheet_music_url: fileData?.url || null,
-          sheet_music_filename: fileData?.filename || null
-        });
+        .insert(assignmentData);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Assignment creation error:', error);
+        throw error;
+      }
 
       toast({
         title: "Success",
@@ -589,9 +601,15 @@ export const StudentProfile = () => {
                       </div>
                       <div>
                         <Label htmlFor="difficulty_level">Difficulty Level</Label>
-                        <Select value={newAssignment.difficulty_level} onValueChange={(value) => setNewAssignment({...newAssignment, difficulty_level: value})}>
+                        <Select 
+                          value={newAssignment.difficulty_level} 
+                          onValueChange={(value) => {
+                            console.log('Difficulty level selected:', value);
+                            setNewAssignment({...newAssignment, difficulty_level: value});
+                          }}
+                        >
                           <SelectTrigger>
-                            <SelectValue placeholder="Select difficulty" />
+                            <SelectValue placeholder="Select difficulty (optional)" />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="Beginner">Beginner</SelectItem>
