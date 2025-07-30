@@ -30,7 +30,9 @@ import {
   Camera,
   Upload,
   FileText,
-  Download
+  Download,
+  Save,
+  X
 } from "lucide-react";
 import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
 
@@ -80,6 +82,9 @@ export const StudentProfile = () => {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [loading, setLoading] = useState(true);
   const [showAssignmentDialog, setShowAssignmentDialog] = useState(false);
+  const [editingAssignment, setEditingAssignment] = useState<string | null>(null);
+  const [editData, setEditData] = useState<Assignment | null>(null);
+  const [updating, setUpdating] = useState(false);
   const [newAssignment, setNewAssignment] = useState({
     piece_title: '',
     piece_composer: '',
@@ -314,6 +319,57 @@ export const StudentProfile = () => {
         variant: "destructive",
       });
     }
+  };
+
+  const handleEditAssignment = (assignment: Assignment) => {
+    setEditData({ ...assignment });
+    setEditingAssignment(assignment.id);
+  };
+
+  const handleUpdateAssignment = async () => {
+    if (!editData) return;
+
+    setUpdating(true);
+
+    try {
+      const updateData = {
+        piece_title: editData.piece_title.trim(),
+        piece_composer: editData.piece_composer?.trim() || null,
+        piece_description: editData.piece_description?.trim() || null,
+        difficulty_level: editData.difficulty_level || null,
+        due_date: editData.due_date || null,
+        notes: editData.notes?.trim() || null,
+      };
+
+      const { error } = await supabase
+        .from('assignments')
+        .update(updateData)
+        .eq('id', editData.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Assignment updated",
+        description: "The assignment has been saved successfully",
+      });
+
+      setEditingAssignment(null);
+      setEditData(null);
+      loadStudentData();
+    } catch (error: any) {
+      toast({
+        title: "Error updating assignment",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingAssignment(null);
+    setEditData(null);
   };
 
   const getWeeklyStats = () => {
@@ -720,103 +776,189 @@ export const StudentProfile = () => {
                   <div className="space-y-4">
                     {assignments.map((assignment) => (
                       <div key={assignment.id} className="border rounded-lg p-4">
-                        <div className="flex items-start justify-between mb-3">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
-                              <h4 className="font-semibold">{assignment.piece_title}</h4>
-                              {assignment.student_id ? (
-                                <Badge variant="secondary">Individual</Badge>
-                              ) : (
-                                <Badge variant="outline">Class-wide</Badge>
-                              )}
-                              {assignment.completed_at && (
-                                <Badge variant="default" className="bg-green-100 text-green-800">
-                                  <CheckCircle className="h-3 w-3 mr-1" />
-                                  Completed
-                                </Badge>
-                              )}
+                        {editingAssignment === assignment.id ? (
+                          // Edit mode
+                          <div className="space-y-4">
+                            <div className="grid md:grid-cols-2 gap-4">
+                              <div>
+                                <Label htmlFor="edit_piece_title">Piece Title *</Label>
+                                <Input
+                                  id="edit_piece_title"
+                                  value={editData?.piece_title || ""}
+                                  onChange={(e) => setEditData(prev => prev ? {...prev, piece_title: e.target.value} : null)}
+                                />
+                              </div>
+                              <div>
+                                <Label htmlFor="edit_piece_composer">Composer</Label>
+                                <Input
+                                  id="edit_piece_composer"
+                                  value={editData?.piece_composer || ""}
+                                  onChange={(e) => setEditData(prev => prev ? {...prev, piece_composer: e.target.value} : null)}
+                                />
+                              </div>
+                              <div>
+                                <Label htmlFor="edit_difficulty_level">Difficulty Level</Label>
+                                <Select 
+                                  value={editData?.difficulty_level || ""} 
+                                  onValueChange={(value) => setEditData(prev => prev ? {...prev, difficulty_level: value} : null)}
+                                >
+                                  <SelectTrigger>
+                                    <SelectValue placeholder="Select difficulty" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="Beginner">Beginner</SelectItem>
+                                    <SelectItem value="Intermediate">Intermediate</SelectItem>
+                                    <SelectItem value="Advanced">Advanced</SelectItem>
+                                    <SelectItem value="Expert">Expert</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <div>
+                                <Label htmlFor="edit_due_date">Due Date</Label>
+                                <Input
+                                  id="edit_due_date"
+                                  type="date"
+                                  value={editData?.due_date || ""}
+                                  onChange={(e) => setEditData(prev => prev ? {...prev, due_date: e.target.value} : null)}
+                                />
+                              </div>
                             </div>
-                            {assignment.piece_composer && (
-                              <p className="text-sm text-muted-foreground">by {assignment.piece_composer}</p>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {assignment.difficulty_level && (
-                              <Badge variant="outline">{assignment.difficulty_level}</Badge>
-                            )}
-                            <Button
-                              size="sm"
-                              variant={assignment.completed_at ? "outline" : "default"}
-                              onClick={() => toggleAssignmentCompletion(assignment.id, !!assignment.completed_at)}
-                              className="gap-1"
-                            >
-                              {assignment.completed_at ? (
-                                <>
-                                  <AlertCircle className="h-3 w-3" />
-                                  Mark Incomplete
-                                </>
-                              ) : (
-                                <>
-                                  <CheckCircle className="h-3 w-3" />
-                                  Mark Complete
-                                </>
-                              )}
-                            </Button>
-                          </div>
-                        </div>
-                        
-                        <div className="space-y-2 text-sm">
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Assigned:</span>
-                            <span>{format(new Date(assignment.assigned_at), 'PPp')}</span>
-                          </div>
-                          {assignment.due_date && (
-                            <div className="flex justify-between">
-                              <span className="text-muted-foreground">Due:</span>
-                              <span className={new Date(assignment.due_date) < new Date() && !assignment.completed_at ? 'text-red-600 font-medium' : ''}>
-                                {format(new Date(assignment.due_date), 'PPP')}
-                              </span>
+                            <div>
+                              <Label htmlFor="edit_piece_description">Description</Label>
+                              <Textarea
+                                id="edit_piece_description"
+                                value={editData?.piece_description || ""}
+                                onChange={(e) => setEditData(prev => prev ? {...prev, piece_description: e.target.value} : null)}
+                              />
                             </div>
-                          )}
-                          {assignment.completed_at && (
-                            <div className="flex justify-between">
-                              <span className="text-muted-foreground">Completed:</span>
-                              <span className="text-green-600">{format(new Date(assignment.completed_at), 'PPp')}</span>
+                            <div>
+                              <Label htmlFor="edit_notes">Teacher Notes</Label>
+                              <Textarea
+                                id="edit_notes"
+                                value={editData?.notes || ""}
+                                onChange={(e) => setEditData(prev => prev ? {...prev, notes: e.target.value} : null)}
+                              />
                             </div>
-                          )}
-                        </div>
-
-                        {assignment.piece_description && (
-                          <div className="mt-3 p-3 bg-secondary rounded text-sm">
-                            <strong>Description:</strong> {assignment.piece_description}
-                          </div>
-                        )}
-                        
-                        {assignment.notes && (
-                          <div className="mt-2 p-3 bg-muted rounded text-sm">
-                            <strong>Notes:</strong> {assignment.notes}
-                          </div>
-                        )}
-
-                        {assignment.sheet_music_url && (
-                          <div className="mt-3 p-3 border rounded">
-                            <div className="flex items-center gap-2">
-                              <FileText className="h-4 w-4" />
-                              <span className="text-sm font-medium">Sheet Music:</span>
-                              <span className="text-sm text-muted-foreground flex-1">
-                                {assignment.sheet_music_filename}
-                              </span>
-                              <Button 
-                                size="sm" 
-                                variant="outline"
-                                onClick={() => window.open(assignment.sheet_music_url!, '_blank')}
-                                className="gap-1"
-                              >
-                                <Download className="h-3 w-3" />
-                                View
+                            <div className="flex gap-2">
+                              <Button onClick={handleUpdateAssignment} disabled={updating}>
+                                <Save className="h-3 w-3 mr-1" />
+                                {updating ? "Saving..." : "Save Changes"}
+                              </Button>
+                              <Button variant="outline" onClick={handleCancelEdit}>
+                                <X className="h-3 w-3 mr-1" />
+                                Cancel
                               </Button>
                             </div>
                           </div>
+                        ) : (
+                          // View mode
+                          <>
+                            <div className="flex items-start justify-between mb-3">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-1">
+                                  <h4 className="font-semibold">{assignment.piece_title}</h4>
+                                  {assignment.student_id ? (
+                                    <Badge variant="secondary">Individual</Badge>
+                                  ) : (
+                                    <Badge variant="outline">Class-wide</Badge>
+                                  )}
+                                  {assignment.completed_at && (
+                                    <Badge variant="default" className="bg-green-100 text-green-800">
+                                      <CheckCircle className="h-3 w-3 mr-1" />
+                                      Completed
+                                    </Badge>
+                                  )}
+                                </div>
+                                {assignment.piece_composer && (
+                                  <p className="text-sm text-muted-foreground">by {assignment.piece_composer}</p>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                {assignment.difficulty_level && (
+                                  <Badge variant="outline">{assignment.difficulty_level}</Badge>
+                                )}
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleEditAssignment(assignment)}
+                                >
+                                  <Edit className="h-3 w-3" />
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant={assignment.completed_at ? "outline" : "default"}
+                                  onClick={() => toggleAssignmentCompletion(assignment.id, !!assignment.completed_at)}
+                                  className="gap-1"
+                                >
+                                  {assignment.completed_at ? (
+                                    <>
+                                      <AlertCircle className="h-3 w-3" />
+                                      Mark Incomplete
+                                    </>
+                                  ) : (
+                                    <>
+                                      <CheckCircle className="h-3 w-3" />
+                                      Mark Complete
+                                    </>
+                                  )}
+                                </Button>
+                              </div>
+                            </div>
+                            
+                            <div className="space-y-2 text-sm">
+                              <div className="flex justify-between">
+                                <span className="text-muted-foreground">Assigned:</span>
+                                <span>{format(new Date(assignment.assigned_at), 'PPp')}</span>
+                              </div>
+                              {assignment.due_date && (
+                                <div className="flex justify-between">
+                                  <span className="text-muted-foreground">Due:</span>
+                                  <span className={new Date(assignment.due_date) < new Date() && !assignment.completed_at ? 'text-red-600 font-medium' : ''}>
+                                    {format(new Date(assignment.due_date), 'PPP')}
+                                  </span>
+                                </div>
+                              )}
+                              {assignment.completed_at && (
+                                <div className="flex justify-between">
+                                  <span className="text-muted-foreground">Completed:</span>
+                                  <span className="text-green-600">{format(new Date(assignment.completed_at), 'PPp')}</span>
+                                </div>
+                              )}
+                            </div>
+
+                            {assignment.piece_description && (
+                              <div className="mt-3 p-3 bg-secondary rounded text-sm">
+                                <strong>Description:</strong> {assignment.piece_description}
+                              </div>
+                            )}
+                            
+                            {assignment.notes && (
+                              <div className="mt-2 p-3 bg-muted rounded text-sm">
+                                <strong>Notes:</strong> {assignment.notes}
+                              </div>
+                            )}
+
+                            {assignment.sheet_music_url && (
+                              <div className="mt-3 p-3 border rounded">
+                                <div className="flex items-center gap-2">
+                                  <FileText className="h-4 w-4" />
+                                  <span className="text-sm font-medium">Sheet Music:</span>
+                                  <span className="text-sm text-muted-foreground flex-1">
+                                    {assignment.sheet_music_filename}
+                                  </span>
+                                  <Button 
+                                    size="sm" 
+                                    variant="outline"
+                                    onClick={() => window.open(assignment.sheet_music_url!, '_blank')}
+                                    className="gap-1"
+                                  >
+                                    <Download className="h-3 w-3" />
+                                    View
+                                  </Button>
+                                </div>
+                              </div>
+                            )}
+                          </>
                         )}
                       </div>
                     ))}
