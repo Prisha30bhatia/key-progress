@@ -32,7 +32,8 @@ import {
   FileText,
   Download,
   Save,
-  X
+  X,
+  Trash2
 } from "lucide-react";
 import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
 
@@ -67,6 +68,15 @@ interface Assignment {
   sheet_music_filename: string | null;
 }
 
+interface AssignmentFile {
+  id: string;
+  assignment_id: string;
+  filename: string;
+  file_url: string;
+  uploaded_at: string;
+  uploaded_by: string;
+}
+
 interface ClassInfo {
   id: string;
   class_name: string;
@@ -79,6 +89,7 @@ export const StudentProfile = () => {
   const [classInfo, setClassInfo] = useState<ClassInfo | null>(null);
   const [practiceSessions, setPracticeSessions] = useState<PracticeSession[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [assignmentFiles, setAssignmentFiles] = useState<AssignmentFile[]>([]);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [loading, setLoading] = useState(true);
   const [showAssignmentDialog, setShowAssignmentDialog] = useState(false);
@@ -157,6 +168,21 @@ export const StudentProfile = () => {
 
       if (assignmentsError) throw assignmentsError;
       setAssignments(assignmentsData || []);
+
+      // Load assignment files
+      if (assignmentsData && assignmentsData.length > 0) {
+        const assignmentIds = assignmentsData.map(a => a.id);
+        const { data: filesData, error: filesError } = await supabase
+          .from('assignment_files')
+          .select('*')
+          .in('assignment_id', assignmentIds)
+          .order('uploaded_at', { ascending: false });
+
+        if (filesError) throw filesError;
+        setAssignmentFiles(filesData || []);
+      } else {
+        setAssignmentFiles([]);
+      }
 
     } catch (error: any) {
       toast({
@@ -390,6 +416,23 @@ export const StudentProfile = () => {
 
       if (error) throw error;
 
+      // If there's a new file, add it to assignment_files table
+      if (fileData) {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { error: fileError } = await supabase
+            .from('assignment_files')
+            .insert({
+              assignment_id: editData.id,
+              filename: fileData.filename,
+              file_url: fileData.url,
+              uploaded_by: user.id
+            });
+
+          if (fileError) throw fileError;
+        }
+      }
+
       toast({
         title: "Assignment updated",
         description: "The assignment has been saved successfully",
@@ -414,6 +457,34 @@ export const StudentProfile = () => {
     setEditingAssignment(null);
     setEditData(null);
     setEditUploadedFile(null);
+  };
+
+  const handleDeleteFile = async (fileId: string) => {
+    try {
+      const { error } = await supabase
+        .from('assignment_files')
+        .delete()
+        .eq('id', fileId);
+
+      if (error) throw error;
+
+      toast({
+        title: "File deleted",
+        description: "The sheet music file has been removed",
+      });
+
+      loadStudentData();
+    } catch (error: any) {
+      toast({
+        title: "Error deleting file",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const getFilesForAssignment = (assignmentId: string) => {
+    return assignmentFiles.filter(file => file.assignment_id === assignmentId);
   };
 
   const getWeeklyStats = () => {
@@ -885,13 +956,39 @@ export const StudentProfile = () => {
                             </div>
                             
                             <div>
-                              <Label>Sheet Music</Label>
+                              <Label>Sheet Music Files</Label>
                               <div className="space-y-3">
-                                {editData?.sheet_music_url && !editUploadedFile && (
+                                {/* Show existing files */}
+                                {getFilesForAssignment(editData?.id || '').map((file) => (
+                                  <div key={file.id} className="flex items-center gap-2 p-3 border rounded bg-secondary">
+                                    <FileText className="h-4 w-4" />
+                                    <span className="text-sm flex-1">{file.filename}</span>
+                                    <Button 
+                                      size="sm" 
+                                      variant="outline"
+                                      onClick={() => window.open(file.file_url, '_blank')}
+                                      className="gap-1"
+                                    >
+                                      <Download className="h-3 w-3" />
+                                      View
+                                    </Button>
+                                    <Button 
+                                      size="sm" 
+                                      variant="outline"
+                                      onClick={() => handleDeleteFile(file.id)}
+                                      className="text-red-600 hover:text-red-700"
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </Button>
+                                  </div>
+                                ))}
+
+                                {/* Show legacy file if exists and no new files */}
+                                {editData?.sheet_music_url && getFilesForAssignment(editData.id).length === 0 && (
                                   <div className="flex items-center gap-2 p-3 border rounded bg-secondary">
                                     <FileText className="h-4 w-4" />
                                     <span className="text-sm flex-1">
-                                      Current: {editData.sheet_music_filename}
+                                      Legacy: {editData.sheet_music_filename}
                                     </span>
                                     <Button 
                                       size="sm" 
@@ -905,7 +1002,8 @@ export const StudentProfile = () => {
                                   </div>
                                 )}
                                 
-                                {editUploadedFile ? (
+                                {/* Show new file being uploaded */}
+                                {editUploadedFile && (
                                   <div className="flex items-center gap-2 p-3 border rounded bg-accent">
                                     <FileText className="h-4 w-4" />
                                     <span className="text-sm flex-1">New: {editUploadedFile.name}</span>
@@ -917,32 +1015,33 @@ export const StudentProfile = () => {
                                       Remove
                                     </Button>
                                   </div>
-                                ) : (
-                                  <div className="grid grid-cols-1 gap-2">
-                                    {isMobile && (
-                                      <Button 
-                                        type="button"
-                                        variant="outline" 
-                                        onClick={handleEditCameraCapture}
-                                        className="gap-2"
-                                      >
-                                        <Camera className="h-4 w-4" />
-                                        Take New Photo
-                                      </Button>
-                                    )}
+                                )}
+                                
+                                {/* Upload buttons */}
+                                <div className="grid grid-cols-1 gap-2">
+                                  {isMobile && (
                                     <Button 
                                       type="button"
                                       variant="outline" 
-                                      onClick={handleEditFileSelect}
+                                      onClick={handleEditCameraCapture}
                                       className="gap-2"
                                     >
-                                      <Upload className="h-4 w-4" />
-                                      {editData?.sheet_music_url ? 'Replace Sheet Music' : 'Upload Sheet Music'}
+                                      <Camera className="h-4 w-4" />
+                                      Take Photo
                                     </Button>
-                                  </div>
-                                )}
+                                  )}
+                                  <Button 
+                                    type="button"
+                                    variant="outline" 
+                                    onClick={handleEditFileSelect}
+                                    className="gap-2"
+                                  >
+                                    <Upload className="h-4 w-4" />
+                                    Add More Sheet Music
+                                  </Button>
+                                </div>
                                 <p className="text-xs text-muted-foreground">
-                                  Upload new sheet music as PDF or image to replace existing file.
+                                  Upload additional sheet music files. All files will be available to the student.
                                 </p>
                               </div>
                             </div>
@@ -1046,23 +1145,46 @@ export const StudentProfile = () => {
                               </div>
                             )}
 
-                            {assignment.sheet_music_url && (
+                            {/* Display all sheet music files */}
+                            {(getFilesForAssignment(assignment.id).length > 0 || assignment.sheet_music_url) && (
                               <div className="mt-3 p-3 border rounded">
-                                <div className="flex items-center gap-2">
-                                  <FileText className="h-4 w-4" />
-                                  <span className="text-sm font-medium">Sheet Music:</span>
-                                  <span className="text-sm text-muted-foreground flex-1">
-                                    {assignment.sheet_music_filename}
+                                <div className="space-y-2">
+                                  <span className="text-sm font-medium flex items-center gap-2">
+                                    <FileText className="h-4 w-4" />
+                                    Sheet Music Files:
                                   </span>
-                                  <Button 
-                                    size="sm" 
-                                    variant="outline"
-                                    onClick={() => window.open(assignment.sheet_music_url!, '_blank')}
-                                    className="gap-1"
-                                  >
-                                    <Download className="h-3 w-3" />
-                                    View
-                                  </Button>
+                                  
+                                  {/* New files from assignment_files table */}
+                                  {getFilesForAssignment(assignment.id).map((file) => (
+                                    <div key={file.id} className="flex items-center gap-2 p-2 bg-secondary rounded">
+                                      <span className="text-sm flex-1">{file.filename}</span>
+                                      <Button 
+                                        size="sm" 
+                                        variant="outline"
+                                        onClick={() => window.open(file.file_url, '_blank')}
+                                        className="gap-1"
+                                      >
+                                        <Download className="h-3 w-3" />
+                                        View
+                                      </Button>
+                                    </div>
+                                  ))}
+                                  
+                                  {/* Legacy file if exists and no new files */}
+                                  {assignment.sheet_music_url && getFilesForAssignment(assignment.id).length === 0 && (
+                                    <div className="flex items-center gap-2 p-2 bg-secondary rounded">
+                                      <span className="text-sm flex-1">{assignment.sheet_music_filename}</span>
+                                      <Button 
+                                        size="sm" 
+                                        variant="outline"
+                                        onClick={() => window.open(assignment.sheet_music_url!, '_blank')}
+                                        className="gap-1"
+                                      >
+                                        <Download className="h-3 w-3" />
+                                        View
+                                      </Button>
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             )}

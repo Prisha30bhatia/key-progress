@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      assignment_files: {
+        Row: {
+          assignment_id: string
+          file_url: string
+          filename: string
+          id: string
+          uploaded_at: string
+          uploaded_by: string
+        }
+        Insert: {
+          assignment_id: string
+          file_url: string
+          filename: string
+          id?: string
+          uploaded_at?: string
+          uploaded_by: string
+        }
+        Update: {
+          assignment_id?: string
+          file_url?: string
+          filename?: string
+          id?: string
+          uploaded_at?: string
+          uploaded_by?: string
+        }
+        Relationships: []
+      }
       assignments: {
         Row: {
           assigned_at: string
