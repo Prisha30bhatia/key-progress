@@ -6,6 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { 
@@ -16,7 +21,12 @@ import {
   Calendar as CalendarIcon, 
   Play,
   TrendingUp,
-  Award
+  Award,
+  BookOpen,
+  Plus,
+  Edit,
+  CheckCircle,
+  AlertCircle
 } from "lucide-react";
 import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
 
@@ -36,6 +46,19 @@ interface PracticeSession {
   teacher_feedback_at: string | null;
 }
 
+interface Assignment {
+  id: string;
+  piece_title: string;
+  piece_composer: string | null;
+  piece_description: string | null;
+  notes: string | null;
+  difficulty_level: string | null;
+  due_date: string | null;
+  assigned_at: string;
+  completed_at: string | null;
+  student_id: string | null;
+}
+
 interface ClassInfo {
   id: string;
   class_name: string;
@@ -47,8 +70,18 @@ export const StudentProfile = () => {
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [classInfo, setClassInfo] = useState<ClassInfo | null>(null);
   const [practiceSessions, setPracticeSessions] = useState<PracticeSession[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [loading, setLoading] = useState(true);
+  const [showAssignmentDialog, setShowAssignmentDialog] = useState(false);
+  const [newAssignment, setNewAssignment] = useState({
+    piece_title: '',
+    piece_composer: '',
+    piece_description: '',
+    notes: '',
+    difficulty_level: '',
+    due_date: ''
+  });
   const { toast } = useToast();
 
   useEffect(() => {
@@ -97,6 +130,17 @@ export const StudentProfile = () => {
       if (sessionsError) throw sessionsError;
       setPracticeSessions(sessionsData || []);
 
+      // Load assignments for this student (both individual and class-wide)
+      const { data: assignmentsData, error: assignmentsError } = await supabase
+        .from('assignments')
+        .select('*')
+        .eq('class_id', classId)
+        .or(`student_id.eq.${studentId},student_id.is.null`)
+        .order('assigned_at', { ascending: false });
+
+      if (assignmentsError) throw assignmentsError;
+      setAssignments(assignmentsData || []);
+
     } catch (error: any) {
       toast({
         title: "Error",
@@ -105,6 +149,76 @@ export const StudentProfile = () => {
       });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleCreateAssignment = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { error } = await supabase
+        .from('assignments')
+        .insert({
+          ...newAssignment,
+          teacher_id: user.id,
+          class_id: classId,
+          student_id: studentId,
+          due_date: newAssignment.due_date || null
+        });
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "Assignment created successfully",
+      });
+
+      setShowAssignmentDialog(false);
+      setNewAssignment({
+        piece_title: '',
+        piece_composer: '',
+        piece_description: '',
+        notes: '',
+        difficulty_level: '',
+        due_date: ''
+      });
+
+      // Reload assignments
+      loadStudentData();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const toggleAssignmentCompletion = async (assignmentId: string, currentStatus: boolean) => {
+    try {
+      const { error } = await supabase
+        .from('assignments')
+        .update({
+          completed_at: currentStatus ? null : new Date().toISOString()
+        })
+        .eq('id', assignmentId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: currentStatus ? "Assignment marked as incomplete" : "Assignment marked as complete",
+      });
+
+      // Reload assignments
+      loadStudentData();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
     }
   };
 
@@ -279,8 +393,9 @@ export const StudentProfile = () => {
         </div>
 
         <Tabs defaultValue="calendar" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="calendar">Calendar View</TabsTrigger>
+            <TabsTrigger value="assignments">Assignments</TabsTrigger>
             <TabsTrigger value="sessions">Recent Sessions</TabsTrigger>
             <TabsTrigger value="progress">Progress</TabsTrigger>
           </TabsList>
@@ -351,6 +466,194 @@ export const StudentProfile = () => {
                 </CardContent>
               </Card>
             </div>
+          </TabsContent>
+
+          <TabsContent value="assignments" className="space-y-6">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5" />
+                  Assignments ({assignments.length})
+                </CardTitle>
+                <Dialog open={showAssignmentDialog} onOpenChange={setShowAssignmentDialog}>
+                  <DialogTrigger asChild>
+                    <Button className="gap-2">
+                      <Plus className="h-4 w-4" />
+                      Create Assignment
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[500px]">
+                    <DialogHeader>
+                      <DialogTitle>Create New Assignment</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4">
+                      <div>
+                        <Label htmlFor="piece_title">Piece Title</Label>
+                        <Input
+                          id="piece_title"
+                          value={newAssignment.piece_title}
+                          onChange={(e) => setNewAssignment({...newAssignment, piece_title: e.target.value})}
+                          placeholder="e.g., Moonlight Sonata"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="piece_composer">Composer</Label>
+                        <Input
+                          id="piece_composer"
+                          value={newAssignment.piece_composer}
+                          onChange={(e) => setNewAssignment({...newAssignment, piece_composer: e.target.value})}
+                          placeholder="e.g., Ludwig van Beethoven"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="difficulty_level">Difficulty Level</Label>
+                        <Select value={newAssignment.difficulty_level} onValueChange={(value) => setNewAssignment({...newAssignment, difficulty_level: value})}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select difficulty" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Beginner">Beginner</SelectItem>
+                            <SelectItem value="Intermediate">Intermediate</SelectItem>
+                            <SelectItem value="Advanced">Advanced</SelectItem>
+                            <SelectItem value="Expert">Expert</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <Label htmlFor="due_date">Due Date</Label>
+                        <Input
+                          id="due_date"
+                          type="date"
+                          value={newAssignment.due_date}
+                          onChange={(e) => setNewAssignment({...newAssignment, due_date: e.target.value})}
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="piece_description">Description</Label>
+                        <Textarea
+                          id="piece_description"
+                          value={newAssignment.piece_description}
+                          onChange={(e) => setNewAssignment({...newAssignment, piece_description: e.target.value})}
+                          placeholder="Description of the piece or specific requirements"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="notes">Notes</Label>
+                        <Textarea
+                          id="notes"
+                          value={newAssignment.notes}
+                          onChange={(e) => setNewAssignment({...newAssignment, notes: e.target.value})}
+                          placeholder="Additional notes or instructions"
+                        />
+                      </div>
+                      <div className="flex justify-end gap-2">
+                        <Button variant="outline" onClick={() => setShowAssignmentDialog(false)}>
+                          Cancel
+                        </Button>
+                        <Button onClick={handleCreateAssignment} disabled={!newAssignment.piece_title}>
+                          Create Assignment
+                        </Button>
+                      </div>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </CardHeader>
+              <CardContent>
+                {assignments.length === 0 ? (
+                  <div className="text-center py-8">
+                    <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold mb-2">No assignments yet</h3>
+                    <p className="text-muted-foreground mb-4">
+                      Create the first assignment for this student.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {assignments.map((assignment) => (
+                      <div key={assignment.id} className="border rounded-lg p-4">
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <h4 className="font-semibold">{assignment.piece_title}</h4>
+                              {assignment.student_id ? (
+                                <Badge variant="secondary">Individual</Badge>
+                              ) : (
+                                <Badge variant="outline">Class-wide</Badge>
+                              )}
+                              {assignment.completed_at && (
+                                <Badge variant="default" className="bg-green-100 text-green-800">
+                                  <CheckCircle className="h-3 w-3 mr-1" />
+                                  Completed
+                                </Badge>
+                              )}
+                            </div>
+                            {assignment.piece_composer && (
+                              <p className="text-sm text-muted-foreground">by {assignment.piece_composer}</p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {assignment.difficulty_level && (
+                              <Badge variant="outline">{assignment.difficulty_level}</Badge>
+                            )}
+                            <Button
+                              size="sm"
+                              variant={assignment.completed_at ? "outline" : "default"}
+                              onClick={() => toggleAssignmentCompletion(assignment.id, !!assignment.completed_at)}
+                              className="gap-1"
+                            >
+                              {assignment.completed_at ? (
+                                <>
+                                  <AlertCircle className="h-3 w-3" />
+                                  Mark Incomplete
+                                </>
+                              ) : (
+                                <>
+                                  <CheckCircle className="h-3 w-3" />
+                                  Mark Complete
+                                </>
+                              )}
+                            </Button>
+                          </div>
+                        </div>
+                        
+                        <div className="space-y-2 text-sm">
+                          <div className="flex justify-between">
+                            <span className="text-muted-foreground">Assigned:</span>
+                            <span>{format(new Date(assignment.assigned_at), 'PPp')}</span>
+                          </div>
+                          {assignment.due_date && (
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Due:</span>
+                              <span className={new Date(assignment.due_date) < new Date() && !assignment.completed_at ? 'text-red-600 font-medium' : ''}>
+                                {format(new Date(assignment.due_date), 'PPP')}
+                              </span>
+                            </div>
+                          )}
+                          {assignment.completed_at && (
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Completed:</span>
+                              <span className="text-green-600">{format(new Date(assignment.completed_at), 'PPp')}</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {assignment.piece_description && (
+                          <div className="mt-3 p-3 bg-secondary rounded text-sm">
+                            <strong>Description:</strong> {assignment.piece_description}
+                          </div>
+                        )}
+                        
+                        {assignment.notes && (
+                          <div className="mt-2 p-3 bg-muted rounded text-sm">
+                            <strong>Notes:</strong> {assignment.notes}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="sessions" className="space-y-6">
