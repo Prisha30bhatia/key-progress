@@ -1,0 +1,406 @@
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Slider } from "@/components/ui/slider";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { 
+  ArrowLeft, 
+  Play, 
+  Pause, 
+  Square, 
+  RotateCcw,
+  Volume2, 
+  Clock,
+  Music,
+  BookOpen,
+  CheckCircle,
+  Timer
+} from "lucide-react";
+
+interface Assignment {
+  id: string;
+  piece_title: string;
+  piece_composer: string;
+  piece_description: string;
+  difficulty_level: string;
+  due_date: string;
+  assigned_at: string;
+  completed_at: string | null;
+  notes: string;
+  sheet_music_url: string;
+  sheet_music_filename: string;
+  class_id: string;
+}
+
+interface AssignmentFile {
+  id: string;
+  file_url: string;
+  filename: string;
+}
+
+export const AssignmentViewer = () => {
+  const { assignmentId } = useParams();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [assignment, setAssignment] = useState<Assignment | null>(null);
+  const [assignmentFiles, setAssignmentFiles] = useState<AssignmentFile[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [tempo, setTempo] = useState([120]);
+  const [myPartVolume, setMyPartVolume] = useState([50]);
+  const [metronomeVolume, setMetronomeVolume] = useState([30]);
+  const [currentFileIndex, setCurrentFileIndex] = useState(0);
+
+  useEffect(() => {
+    if (assignmentId) {
+      loadAssignmentData();
+    }
+  }, [assignmentId]);
+
+  const loadAssignmentData = async () => {
+    try {
+      // Get assignment data
+      const { data: assignmentData, error: assignmentError } = await supabase
+        .from('assignments')
+        .select('*')
+        .eq('id', assignmentId)
+        .single();
+
+      if (assignmentError) throw assignmentError;
+      setAssignment(assignmentData);
+
+      // Get assignment files
+      const { data: filesData, error: filesError } = await supabase
+        .from('assignment_files')
+        .select('*')
+        .eq('assignment_id', assignmentId)
+        .order('uploaded_at', { ascending: true });
+
+      if (filesError) throw filesError;
+      setAssignmentFiles(filesData || []);
+
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+      navigate(-1);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePlayPause = () => {
+    setIsPlaying(!isPlaying);
+  };
+
+  const handleStop = () => {
+    setIsPlaying(false);
+    setCurrentTime(0);
+  };
+
+  const handleReset = () => {
+    setCurrentTime(0);
+    setTempo([120]);
+    setMyPartVolume([50]);
+    setMetronomeVolume([30]);
+  };
+
+  const markComplete = async () => {
+    if (!assignment) return;
+    
+    try {
+      const { error } = await supabase
+        .from('assignments')
+        .update({ completed_at: new Date().toISOString() })
+        .eq('id', assignment.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Assignment marked complete",
+        description: "Great job finishing this piece!",
+      });
+
+      setAssignment({ ...assignment, completed_at: new Date().toISOString() });
+    } catch (error: any) {
+      toast({
+        title: "Error updating assignment",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const getCurrentSheetMusic = () => {
+    if (assignmentFiles.length > 0) {
+      return supabase.storage.from('sheet-music').getPublicUrl(assignmentFiles[currentFileIndex].file_url).data.publicUrl;
+    }
+    if (assignment?.sheet_music_url) {
+      return assignment.sheet_music_url;
+    }
+    return null;
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-background via-secondary/30 to-background flex items-center justify-center">
+        <div className="text-center">
+          <Music className="h-12 w-12 text-music-primary mx-auto mb-4 animate-pulse" />
+          <p>Loading assignment...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!assignment) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-background via-secondary/30 to-background flex items-center justify-center">
+        <div className="text-center">
+          <p>Assignment not found</p>
+          <Button onClick={() => navigate(-1)} className="mt-4">
+            Go Back
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const allFiles = [
+    ...(assignment.sheet_music_url ? [{ id: 'legacy', file_url: assignment.sheet_music_url, filename: assignment.sheet_music_filename || 'Sheet Music' }] : []),
+    ...assignmentFiles
+  ];
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background via-secondary/30 to-background">
+      {/* Header */}
+      <header className="border-b bg-background/95 backdrop-blur">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Button 
+                variant="ghost" 
+                size="icon"
+                onClick={() => navigate(-1)}
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </Button>
+              <div className="flex items-center gap-2">
+                <BookOpen className="h-6 w-6 text-music-primary" />
+                <h1 className="text-xl font-bold">{assignment.piece_title}</h1>
+                {assignment.piece_composer && (
+                  <span className="text-muted-foreground">by {assignment.piece_composer}</span>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {assignment.difficulty_level && (
+                <Badge 
+                  variant="secondary"
+                  className={
+                    assignment.difficulty_level === 'Beginner' ? 'bg-green-100 text-green-800' :
+                    assignment.difficulty_level === 'Intermediate' ? 'bg-yellow-100 text-yellow-800' :
+                    'bg-red-100 text-red-800'
+                  }
+                >
+                  {assignment.difficulty_level}
+                </Badge>
+              )}
+              {assignment.completed_at ? (
+                <Badge variant="outline" className="text-green-600 border-green-600">
+                  <CheckCircle className="h-3 w-3 mr-1" />
+                  Completed
+                </Badge>
+              ) : (
+                <Button onClick={markComplete} size="sm">
+                  <CheckCircle className="h-3 w-3 mr-1" />
+                  Mark Complete
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Control Panel */}
+      <div className="border-b bg-background/95 backdrop-blur">
+        <div className="container mx-auto px-4 py-3">
+          <div className="flex items-center justify-between">
+            {/* Transport Controls */}
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={handleReset}
+              >
+                <RotateCcw className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={handlePlayPause}
+              >
+                {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={handleStop}
+              >
+                <Square className="h-4 w-4" />
+              </Button>
+            </div>
+
+            {/* Volume Controls */}
+            <div className="flex items-center gap-6">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">My Part</span>
+                <Volume2 className="h-4 w-4" />
+                <Slider
+                  value={myPartVolume}
+                  onValueChange={setMyPartVolume}
+                  max={100}
+                  step={1}
+                  className="w-20"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-medium">Metronome</span>
+                <Timer className="h-4 w-4" />
+                <Slider
+                  value={metronomeVolume}
+                  onValueChange={setMetronomeVolume}
+                  max={100}
+                  step={1}
+                  className="w-20"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4" />
+                <span className="text-sm font-medium">Tempo: {tempo[0]}</span>
+                <Slider
+                  value={tempo}
+                  onValueChange={setTempo}
+                  min={60}
+                  max={200}
+                  step={1}
+                  className="w-20"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <main className="container mx-auto px-4 py-6">
+        <div className="grid lg:grid-cols-4 gap-6">
+          {/* Assignment Info Sidebar */}
+          <div className="lg:col-span-1">
+            <Card>
+              <CardHeader>
+                <CardTitle>Assignment Details</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {assignment.piece_description && (
+                  <div>
+                    <h4 className="font-medium mb-1">Description</h4>
+                    <p className="text-sm text-muted-foreground">{assignment.piece_description}</p>
+                  </div>
+                )}
+                <div>
+                  <h4 className="font-medium mb-1">Assigned</h4>
+                  <p className="text-sm text-muted-foreground">
+                    {new Date(assignment.assigned_at).toLocaleDateString()}
+                  </p>
+                </div>
+                {assignment.due_date && (
+                  <div>
+                    <h4 className="font-medium mb-1">Due Date</h4>
+                    <p className="text-sm text-muted-foreground">
+                      {new Date(assignment.due_date).toLocaleDateString()}
+                    </p>
+                  </div>
+                )}
+                {assignment.notes && (
+                  <div>
+                    <h4 className="font-medium mb-1">Teacher Notes</h4>
+                    <p className="text-sm text-muted-foreground">{assignment.notes}</p>
+                  </div>
+                )}
+                
+                {/* Sheet Music Files */}
+                {allFiles.length > 1 && (
+                  <div>
+                    <h4 className="font-medium mb-2">Sheet Music Files</h4>
+                    <div className="space-y-1">
+                      {allFiles.map((file, index) => (
+                        <Button
+                          key={file.id}
+                          variant={index === currentFileIndex ? "default" : "ghost"}
+                          size="sm"
+                          className="w-full justify-start text-xs"
+                          onClick={() => setCurrentFileIndex(index)}
+                        >
+                          {file.filename}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Sheet Music Viewer */}
+          <div className="lg:col-span-3">
+            <Card className="h-[600px]">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Music className="h-5 w-5" />
+                  Sheet Music
+                  {allFiles.length > 1 && (
+                    <span className="text-sm font-normal text-muted-foreground">
+                      ({currentFileIndex + 1} of {allFiles.length})
+                    </span>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="h-full">
+                {getCurrentSheetMusic() ? (
+                  <div className="w-full h-full flex items-center justify-center bg-white rounded-lg overflow-hidden">
+                    <img
+                      src={getCurrentSheetMusic()!}
+                      alt="Sheet Music"
+                      className="max-w-full max-h-full object-contain"
+                      onError={(e) => {
+                        console.error('Error loading sheet music:', e);
+                        toast({
+                          title: "Error loading sheet music",
+                          description: "The sheet music file could not be loaded",
+                          variant: "destructive",
+                        });
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                    <div className="text-center">
+                      <Music className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                      <p>No sheet music available for this assignment</p>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};

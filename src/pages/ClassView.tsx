@@ -444,7 +444,7 @@ export const ClassView = () => {
                               <Button 
                                 size="sm" 
                                 variant="outline" 
-                                onClick={() => markAssignmentComplete(assignment.id)}
+                                onClick={() => navigate(`/assignment/${assignment.id}`)}
                                 className="ml-4"
                               >
                                 <CheckCircle className="h-3 w-3 mr-1" />
