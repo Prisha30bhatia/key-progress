@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Music, Plus, Calendar, User, Users, Trash2, Check } from "lucide-react";
+import { Music, Plus, Calendar, User, Users, Trash2, Check, Edit, Save, X } from "lucide-react";
 
 interface Assignment {
   id: string;
@@ -40,6 +40,7 @@ export const AssignmentManager = ({ classId, className }: AssignmentManagerProps
   const [students, setStudents] = useState<Student[]>([]);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [editingAssignment, setEditingAssignment] = useState<string | null>(null);
   const { toast } = useToast();
 
   // Form states
@@ -51,6 +52,10 @@ export const AssignmentManager = ({ classId, className }: AssignmentManagerProps
   const [selectedStudent, setSelectedStudent] = useState<string>("all");
   const [notes, setNotes] = useState("");
   const [creating, setCreating] = useState(false);
+  
+  // Edit form states
+  const [editData, setEditData] = useState<Assignment | null>(null);
+  const [updating, setUpdating] = useState(false);
 
   useEffect(() => {
     loadAssignments();
@@ -176,6 +181,58 @@ export const AssignmentManager = ({ classId, className }: AssignmentManagerProps
     } finally {
       setCreating(false);
     }
+  };
+
+  const handleEditAssignment = (assignment: Assignment) => {
+    setEditData({ ...assignment });
+    setEditingAssignment(assignment.id);
+  };
+
+  const handleUpdateAssignment = async () => {
+    if (!editData) return;
+
+    setUpdating(true);
+
+    try {
+      const updateData = {
+        piece_title: editData.piece_title.trim(),
+        piece_composer: editData.piece_composer?.trim() || null,
+        piece_description: editData.piece_description?.trim() || null,
+        difficulty_level: editData.difficulty_level || null,
+        due_date: editData.due_date || null,
+        notes: editData.notes?.trim() || null,
+        student_id: editData.student_id,
+      };
+
+      const { error } = await supabase
+        .from('assignments')
+        .update(updateData)
+        .eq('id', editData.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Assignment updated",
+        description: "The assignment has been saved successfully",
+      });
+
+      setEditingAssignment(null);
+      setEditData(null);
+      loadAssignments();
+    } catch (error: any) {
+      toast({
+        title: "Error updating assignment",
+        description: error.message,
+        variant: "destructive",
+      });
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingAssignment(null);
+    setEditData(null);
   };
 
   const handleDeleteAssignment = async (assignmentId: string) => {
@@ -341,59 +398,158 @@ export const AssignmentManager = ({ classId, className }: AssignmentManagerProps
             {assignments.map((assignment) => (
               <Card key={assignment.id} className="border-l-4 border-l-music-primary">
                 <CardContent className="p-4">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <h3 className="font-semibold">{assignment.piece_title}</h3>
-                        {assignment.difficulty_level && (
-                          <Badge className={getDifficultyColor(assignment.difficulty_level)}>
-                            {assignment.difficulty_level}
-                          </Badge>
-                        )}
-                        {assignment.completed_at && (
-                          <Badge variant="outline" className="text-green-600 border-green-600">
-                            <Check className="h-3 w-3 mr-1" />
-                            Completed
-                          </Badge>
-                        )}
-                      </div>
-                      {assignment.piece_composer && (
-                        <p className="text-sm text-muted-foreground">by {assignment.piece_composer}</p>
-                      )}
-                      {assignment.piece_description && (
-                        <p className="text-sm mt-1">{assignment.piece_description}</p>
-                      )}
-                      <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                          {assignment.student_id ? <User className="h-3 w-3" /> : <Users className="h-3 w-3" />}
-                          {getStudentName(assignment.student_id)}
-                        </span>
-                        {assignment.due_date && (
-                          <span className="flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            Due: {new Date(assignment.due_date).toLocaleDateString()}
-                          </span>
-                        )}
-                        <span>
-                          Assigned: {new Date(assignment.assigned_at).toLocaleDateString()}
-                        </span>
-                      </div>
-                      {assignment.notes && (
-                        <div className="mt-2 p-2 bg-muted rounded text-sm">
-                          <span className="font-medium">Notes: </span>
-                          {assignment.notes}
+                  {editingAssignment === assignment.id ? (
+                    // Edit mode
+                    <div className="space-y-4">
+                      <div className="grid md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-sm font-medium">Piece Title *</label>
+                          <Input
+                            value={editData?.piece_title || ""}
+                            onChange={(e) => setEditData(prev => prev ? {...prev, piece_title: e.target.value} : null)}
+                          />
                         </div>
-                      )}
+                        <div>
+                          <label className="text-sm font-medium">Composer</label>
+                          <Input
+                            value={editData?.piece_composer || ""}
+                            onChange={(e) => setEditData(prev => prev ? {...prev, piece_composer: e.target.value} : null)}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium">Difficulty Level</label>
+                          <Select 
+                            value={editData?.difficulty_level || ""} 
+                            onValueChange={(value) => setEditData(prev => prev ? {...prev, difficulty_level: value} : null)}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select difficulty" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Beginner">Beginner</SelectItem>
+                              <SelectItem value="Intermediate">Intermediate</SelectItem>
+                              <SelectItem value="Advanced">Advanced</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium">Due Date</label>
+                          <Input
+                            type="date"
+                            value={editData?.due_date || ""}
+                            onChange={(e) => setEditData(prev => prev ? {...prev, due_date: e.target.value} : null)}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium">Assign To</label>
+                        <Select 
+                          value={editData?.student_id || "all"} 
+                          onValueChange={(value) => setEditData(prev => prev ? {...prev, student_id: value === "all" ? null : value} : null)}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all">All Students</SelectItem>
+                            {students.map((student) => (
+                              <SelectItem key={student.student_id} value={student.student_id}>
+                                {student.profiles?.full_name || student.profiles?.email}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium">Description</label>
+                        <Textarea
+                          value={editData?.piece_description || ""}
+                          onChange={(e) => setEditData(prev => prev ? {...prev, piece_description: e.target.value} : null)}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium">Teacher Notes</label>
+                        <Textarea
+                          value={editData?.notes || ""}
+                          onChange={(e) => setEditData(prev => prev ? {...prev, notes: e.target.value} : null)}
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <Button onClick={handleUpdateAssignment} disabled={updating}>
+                          <Save className="h-3 w-3 mr-1" />
+                          {updating ? "Saving..." : "Save Changes"}
+                        </Button>
+                        <Button variant="outline" onClick={handleCancelEdit}>
+                          <X className="h-3 w-3 mr-1" />
+                          Cancel
+                        </Button>
+                      </div>
                     </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleDeleteAssignment(assignment.id)}
-                      className="ml-4 text-red-600 hover:text-red-700"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </Button>
-                  </div>
+                  ) : (
+                    // View mode
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <h3 className="font-semibold">{assignment.piece_title}</h3>
+                          {assignment.difficulty_level && (
+                            <Badge className={getDifficultyColor(assignment.difficulty_level)}>
+                              {assignment.difficulty_level}
+                            </Badge>
+                          )}
+                          {assignment.completed_at && (
+                            <Badge variant="outline" className="text-green-600 border-green-600">
+                              <Check className="h-3 w-3 mr-1" />
+                              Completed
+                            </Badge>
+                          )}
+                        </div>
+                        {assignment.piece_composer && (
+                          <p className="text-sm text-muted-foreground">by {assignment.piece_composer}</p>
+                        )}
+                        {assignment.piece_description && (
+                          <p className="text-sm mt-1">{assignment.piece_description}</p>
+                        )}
+                        <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            {assignment.student_id ? <User className="h-3 w-3" /> : <Users className="h-3 w-3" />}
+                            {getStudentName(assignment.student_id)}
+                          </span>
+                          {assignment.due_date && (
+                            <span className="flex items-center gap-1">
+                              <Calendar className="h-3 w-3" />
+                              Due: {new Date(assignment.due_date).toLocaleDateString()}
+                            </span>
+                          )}
+                          <span>
+                            Assigned: {new Date(assignment.assigned_at).toLocaleDateString()}
+                          </span>
+                        </div>
+                        {assignment.notes && (
+                          <div className="mt-2 p-2 bg-muted rounded text-sm">
+                            <span className="font-medium">Notes: </span>
+                            {assignment.notes}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex gap-2 ml-4">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleEditAssignment(assignment)}
+                        >
+                          <Edit className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleDeleteAssignment(assignment.id)}
+                          className="text-red-600 hover:text-red-700"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             ))}
