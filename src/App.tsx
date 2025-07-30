@@ -12,6 +12,7 @@ import { TeacherDashboard } from "./pages/TeacherDashboard";
 import { StudentDashboard } from "./pages/StudentDashboard";
 import { CreateClass } from "./pages/CreateClass";
 import { ViewStudents } from "./pages/ViewStudents";
+import { StudentProfile } from "./pages/StudentProfile";
 import { ClassView } from "./pages/ClassView";
 import { Messages } from "./pages/Messages";
 
@@ -32,6 +33,7 @@ const App = () => (
           <Route path="/student-dashboard" element={<StudentDashboard />} />
           <Route path="/create-class" element={<CreateClass />} />
           <Route path="/view-students/:classId" element={<ViewStudents />} />
+          <Route path="/student-profile/:classId/:studentId" element={<StudentProfile />} />
           <Route path="/class/:classId" element={<ClassView />} />
           <Route path="/messages/:classId/:userId" element={<Messages />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

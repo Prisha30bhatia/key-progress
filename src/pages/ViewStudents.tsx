@@ -187,7 +187,11 @@ export const ViewStudents = () => {
                 </TableHeader>
                 <TableBody>
                   {students.map((student) => (
-                    <TableRow key={student.id}>
+                    <TableRow 
+                      key={student.id} 
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => navigate(`/student-profile/${classId}/${student.student_id}`)}
+                    >
                       <TableCell className="font-medium">
                         {student.profiles?.full_name || 'N/A'}
                       </TableCell>
