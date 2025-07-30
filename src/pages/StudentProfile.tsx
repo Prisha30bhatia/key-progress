@@ -81,7 +81,7 @@ export const StudentProfile = () => {
         .from('profiles')
         .select('user_id, full_name, email')
         .eq('user_id', studentId)
-        .single();
+        .maybeSingle();
 
       if (profileError) throw profileError;
       setProfile(profileData);
