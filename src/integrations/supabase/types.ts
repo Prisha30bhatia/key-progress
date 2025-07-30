@@ -26,6 +26,8 @@ export type Database = {
           piece_composer: string | null
           piece_description: string | null
           piece_title: string
+          sheet_music_filename: string | null
+          sheet_music_url: string | null
           student_id: string | null
           teacher_id: string
         }
@@ -40,6 +42,8 @@ export type Database = {
           piece_composer?: string | null
           piece_description?: string | null
           piece_title: string
+          sheet_music_filename?: string | null
+          sheet_music_url?: string | null
           student_id?: string | null
           teacher_id: string
         }
@@ -54,6 +58,8 @@ export type Database = {
           piece_composer?: string | null
           piece_description?: string | null
           piece_title?: string
+          sheet_music_filename?: string | null
+          sheet_music_url?: string | null
           student_id?: string | null
           teacher_id?: string
         }

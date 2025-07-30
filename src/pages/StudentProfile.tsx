@@ -26,7 +26,11 @@ import {
   Plus,
   Edit,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  Camera,
+  Upload,
+  FileText,
+  Download
 } from "lucide-react";
 import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from "date-fns";
 
@@ -57,6 +61,8 @@ interface Assignment {
   assigned_at: string;
   completed_at: string | null;
   student_id: string | null;
+  sheet_music_url: string | null;
+  sheet_music_filename: string | null;
 }
 
 interface ClassInfo {
@@ -82,12 +88,17 @@ export const StudentProfile = () => {
     difficulty_level: '',
     due_date: ''
   });
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
     if (classId && studentId) {
       loadStudentData();
     }
+    // Check if user is on mobile device
+    setIsMobile(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent));
   }, [classId, studentId]);
 
   const loadStudentData = async () => {
@@ -152,10 +163,78 @@ export const StudentProfile = () => {
     }
   };
 
+  const handleFileUpload = async (file: File) => {
+    try {
+      setUploading(true);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('User not authenticated');
+
+      // Generate unique filename
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+
+      // Upload file to Supabase Storage
+      const { error: uploadError } = await supabase.storage
+        .from('sheet-music')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('sheet-music')
+        .getPublicUrl(fileName);
+
+      return { url: publicUrl, filename: file.name };
+    } catch (error: any) {
+      toast({
+        title: "Upload Error",
+        description: error.message,
+        variant: "destructive",
+      });
+      return null;
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleCameraCapture = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.capture = 'environment'; // Use rear camera
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        setUploadedFile(file);
+      }
+    };
+    input.click();
+  };
+
+  const handleFileSelect = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.pdf,image/*';
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        setUploadedFile(file);
+      }
+    };
+    input.click();
+  };
+
   const handleCreateAssignment = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
+
+      let fileData = null;
+      if (uploadedFile) {
+        fileData = await handleFileUpload(uploadedFile);
+        if (!fileData) return; // Upload failed
+      }
 
       const { error } = await supabase
         .from('assignments')
@@ -164,7 +243,9 @@ export const StudentProfile = () => {
           teacher_id: user.id,
           class_id: classId,
           student_id: studentId,
-          due_date: newAssignment.due_date || null
+          due_date: newAssignment.due_date || null,
+          sheet_music_url: fileData?.url || null,
+          sheet_music_filename: fileData?.filename || null
         });
 
       if (error) throw error;
@@ -183,6 +264,7 @@ export const StudentProfile = () => {
         difficulty_level: '',
         due_date: ''
       });
+      setUploadedFile(null);
 
       // Reload assignments
       loadStudentData();
@@ -546,12 +628,61 @@ export const StudentProfile = () => {
                           placeholder="Additional notes or instructions"
                         />
                       </div>
+                      
+                      <div>
+                        <Label>Sheet Music</Label>
+                        <div className="space-y-3">
+                          {uploadedFile ? (
+                            <div className="flex items-center gap-2 p-3 border rounded bg-secondary">
+                              <FileText className="h-4 w-4" />
+                              <span className="text-sm flex-1">{uploadedFile.name}</span>
+                              <Button 
+                                size="sm" 
+                                variant="ghost" 
+                                onClick={() => setUploadedFile(null)}
+                              >
+                                Remove
+                              </Button>
+                            </div>
+                          ) : (
+                            <div className="grid grid-cols-1 gap-2">
+                              {isMobile && (
+                                <Button 
+                                  type="button"
+                                  variant="outline" 
+                                  onClick={handleCameraCapture}
+                                  className="gap-2"
+                                >
+                                  <Camera className="h-4 w-4" />
+                                  Take Photo
+                                </Button>
+                              )}
+                              <Button 
+                                type="button"
+                                variant="outline" 
+                                onClick={handleFileSelect}
+                                className="gap-2"
+                              >
+                                <Upload className="h-4 w-4" />
+                                Upload PDF/Image
+                              </Button>
+                            </div>
+                          )}
+                          <p className="text-xs text-muted-foreground">
+                            Upload sheet music as PDF or image. On mobile, you can take a photo directly.
+                          </p>
+                        </div>
+                      </div>
+                      
                       <div className="flex justify-end gap-2">
                         <Button variant="outline" onClick={() => setShowAssignmentDialog(false)}>
                           Cancel
                         </Button>
-                        <Button onClick={handleCreateAssignment} disabled={!newAssignment.piece_title}>
-                          Create Assignment
+                        <Button 
+                          onClick={handleCreateAssignment} 
+                          disabled={!newAssignment.piece_title || uploading}
+                        >
+                          {uploading ? "Uploading..." : "Create Assignment"}
                         </Button>
                       </div>
                     </div>
@@ -646,6 +777,27 @@ export const StudentProfile = () => {
                         {assignment.notes && (
                           <div className="mt-2 p-3 bg-muted rounded text-sm">
                             <strong>Notes:</strong> {assignment.notes}
+                          </div>
+                        )}
+
+                        {assignment.sheet_music_url && (
+                          <div className="mt-3 p-3 border rounded">
+                            <div className="flex items-center gap-2">
+                              <FileText className="h-4 w-4" />
+                              <span className="text-sm font-medium">Sheet Music:</span>
+                              <span className="text-sm text-muted-foreground flex-1">
+                                {assignment.sheet_music_filename}
+                              </span>
+                              <Button 
+                                size="sm" 
+                                variant="outline"
+                                onClick={() => window.open(assignment.sheet_music_url!, '_blank')}
+                                className="gap-1"
+                              >
+                                <Download className="h-3 w-3" />
+                                View
+                              </Button>
+                            </div>
                           </div>
                         )}
                       </div>
