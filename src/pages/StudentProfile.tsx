@@ -85,6 +85,7 @@ export const StudentProfile = () => {
   const [editingAssignment, setEditingAssignment] = useState<string | null>(null);
   const [editData, setEditData] = useState<Assignment | null>(null);
   const [updating, setUpdating] = useState(false);
+  const [editUploadedFile, setEditUploadedFile] = useState<File | null>(null);
   const [newAssignment, setNewAssignment] = useState({
     piece_title: '',
     piece_composer: '',
@@ -217,6 +218,20 @@ export const StudentProfile = () => {
     input.click();
   };
 
+  const handleEditCameraCapture = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.capture = 'environment';
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        setEditUploadedFile(file);
+      }
+    };
+    input.click();
+  };
+
   const handleFileSelect = () => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -225,6 +240,19 @@ export const StudentProfile = () => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (file) {
         setUploadedFile(file);
+      }
+    };
+    input.click();
+  };
+
+  const handleEditFileSelect = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.pdf,image/*';
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        setEditUploadedFile(file);
       }
     };
     input.click();
@@ -324,6 +352,7 @@ export const StudentProfile = () => {
   const handleEditAssignment = (assignment: Assignment) => {
     setEditData({ ...assignment });
     setEditingAssignment(assignment.id);
+    setEditUploadedFile(null); // Reset uploaded file for edit
   };
 
   const handleUpdateAssignment = async () => {
@@ -332,6 +361,15 @@ export const StudentProfile = () => {
     setUpdating(true);
 
     try {
+      let fileData = null;
+      if (editUploadedFile) {
+        fileData = await handleFileUpload(editUploadedFile);
+        if (!fileData) {
+          setUpdating(false);
+          return; // Upload failed
+        }
+      }
+
       const updateData = {
         piece_title: editData.piece_title.trim(),
         piece_composer: editData.piece_composer?.trim() || null,
@@ -339,6 +377,10 @@ export const StudentProfile = () => {
         difficulty_level: editData.difficulty_level || null,
         due_date: editData.due_date || null,
         notes: editData.notes?.trim() || null,
+        ...(fileData && {
+          sheet_music_url: fileData.url,
+          sheet_music_filename: fileData.filename
+        })
       };
 
       const { error } = await supabase
@@ -355,6 +397,7 @@ export const StudentProfile = () => {
 
       setEditingAssignment(null);
       setEditData(null);
+      setEditUploadedFile(null);
       loadStudentData();
     } catch (error: any) {
       toast({
@@ -370,6 +413,7 @@ export const StudentProfile = () => {
   const handleCancelEdit = () => {
     setEditingAssignment(null);
     setEditData(null);
+    setEditUploadedFile(null);
   };
 
   const getWeeklyStats = () => {
@@ -839,10 +883,74 @@ export const StudentProfile = () => {
                                 onChange={(e) => setEditData(prev => prev ? {...prev, notes: e.target.value} : null)}
                               />
                             </div>
+                            
+                            <div>
+                              <Label>Sheet Music</Label>
+                              <div className="space-y-3">
+                                {editData?.sheet_music_url && !editUploadedFile && (
+                                  <div className="flex items-center gap-2 p-3 border rounded bg-secondary">
+                                    <FileText className="h-4 w-4" />
+                                    <span className="text-sm flex-1">
+                                      Current: {editData.sheet_music_filename}
+                                    </span>
+                                    <Button 
+                                      size="sm" 
+                                      variant="outline"
+                                      onClick={() => window.open(editData.sheet_music_url!, '_blank')}
+                                      className="gap-1"
+                                    >
+                                      <Download className="h-3 w-3" />
+                                      View
+                                    </Button>
+                                  </div>
+                                )}
+                                
+                                {editUploadedFile ? (
+                                  <div className="flex items-center gap-2 p-3 border rounded bg-accent">
+                                    <FileText className="h-4 w-4" />
+                                    <span className="text-sm flex-1">New: {editUploadedFile.name}</span>
+                                    <Button 
+                                      size="sm" 
+                                      variant="ghost" 
+                                      onClick={() => setEditUploadedFile(null)}
+                                    >
+                                      Remove
+                                    </Button>
+                                  </div>
+                                ) : (
+                                  <div className="grid grid-cols-1 gap-2">
+                                    {isMobile && (
+                                      <Button 
+                                        type="button"
+                                        variant="outline" 
+                                        onClick={handleEditCameraCapture}
+                                        className="gap-2"
+                                      >
+                                        <Camera className="h-4 w-4" />
+                                        Take New Photo
+                                      </Button>
+                                    )}
+                                    <Button 
+                                      type="button"
+                                      variant="outline" 
+                                      onClick={handleEditFileSelect}
+                                      className="gap-2"
+                                    >
+                                      <Upload className="h-4 w-4" />
+                                      {editData?.sheet_music_url ? 'Replace Sheet Music' : 'Upload Sheet Music'}
+                                    </Button>
+                                  </div>
+                                )}
+                                <p className="text-xs text-muted-foreground">
+                                  Upload new sheet music as PDF or image to replace existing file.
+                                </p>
+                              </div>
+                            </div>
+                            
                             <div className="flex gap-2">
-                              <Button onClick={handleUpdateAssignment} disabled={updating}>
+                              <Button onClick={handleUpdateAssignment} disabled={updating || uploading}>
                                 <Save className="h-3 w-3 mr-1" />
-                                {updating ? "Saving..." : "Save Changes"}
+                                {(updating || uploading) ? "Saving..." : "Save Changes"}
                               </Button>
                               <Button variant="outline" onClick={handleCancelEdit}>
                                 <X className="h-3 w-3 mr-1" />
