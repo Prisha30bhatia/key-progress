@@ -53,6 +53,8 @@ export const InteractiveSheetMusic = ({
   const [loading, setLoading] = useState(true);
   const [imageUrl, setImageUrl] = useState<string>('');
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [calibrationMode, setCalibrationMode] = useState(false);
+  const [draggedNote, setDraggedNote] = useState<Note | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
 
@@ -252,6 +254,47 @@ export const InteractiveSheetMusic = ({
     return position.x;
   };
 
+  const handleMouseDown = (e: React.MouseEvent, note: Note, noteIndex: number) => {
+    if (!calibrationMode) {
+      handleNoteClick(note, noteIndex);
+      return;
+    }
+
+    e.preventDefault();
+    setDraggedNote(note);
+    
+    const handleMouseMove = (moveEvent: MouseEvent) => {
+      if (!containerRef.current || !imageRef.current) return;
+      
+      const rect = containerRef.current.getBoundingClientRect();
+      const x = moveEvent.clientX - rect.left;
+      const y = moveEvent.clientY - rect.top;
+      
+      // Update note position
+      setNotes(prevNotes => 
+        prevNotes.map(n => 
+          n.id === note.id 
+            ? { ...n, position_x: x, position_y: y }
+            : n
+        )
+      );
+    };
+    
+    const handleMouseUp = () => {
+      setDraggedNote(null);
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      
+      toast({
+        title: "Note position updated",
+        description: `${note.note_name} moved to new position`,
+      });
+    };
+    
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+  };
+
   if (loading) {
     return (
       <Card>
@@ -282,6 +325,13 @@ export const InteractiveSheetMusic = ({
           )}
         </div>
         <div className="flex items-center gap-2">
+          <Button 
+            onClick={() => setCalibrationMode(!calibrationMode)} 
+            variant={calibrationMode ? "default" : "outline"} 
+            size="sm"
+          >
+            {calibrationMode ? "Exit Calibration" : "Calibrate Notes"}
+          </Button>
           {isStudent && (
             <Button onClick={resetProgress} variant="outline" size="sm">
               <RotateCcw className="h-3 w-3 mr-1" />
@@ -355,7 +405,9 @@ export const InteractiveSheetMusic = ({
                 <button
                   key={note.id}
                   className={`absolute border-2 rounded transition-all duration-200 ${
-                    isCurrentlyPlaying
+                    calibrationMode
+                      ? 'border-orange-500 bg-orange-500/20 cursor-move'
+                      : isCurrentlyPlaying
                       ? 'border-red-500 bg-red-500/30 shadow-lg scale-110'
                       : isSelected
                       ? 'border-music-primary bg-music-primary/20 shadow-lg'
@@ -369,8 +421,8 @@ export const InteractiveSheetMusic = ({
                     width: `${position.width + 10}px`,
                     height: `${position.height + 10}px`,
                   }}
-                  onClick={() => handleNoteClick(note, noteIndex)}
-                  title={`${note.note_name} - ${note.duration} note ${onNoteClickForPlayback ? '(Click to start playback here)' : ''}`}
+                  onMouseDown={(e) => handleMouseDown(e, note, noteIndex)}
+                  title={`${note.note_name} - ${note.duration} note ${calibrationMode ? '(Drag to align with actual note)' : onNoteClickForPlayback ? '(Click to start playback here)' : ''}`}
                 />
               );
             })}
