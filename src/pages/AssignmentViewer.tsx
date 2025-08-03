@@ -251,8 +251,9 @@ export const AssignmentViewer = () => {
                 variant="outline"
                 size="icon"
                 onClick={handleStop}
+                className={`${isPlaying ? 'bg-red-500 hover:bg-red-600 border-red-500 text-white' : ''}`}
               >
-                <Square className="h-4 w-4" />
+                <Square className={`h-4 w-4 ${isPlaying ? 'fill-current' : ''}`} />
               </Button>
             </div>
 
