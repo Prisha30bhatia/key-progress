@@ -17,7 +17,9 @@ import {
   Music,
   BookOpen,
   CheckCircle,
-  Timer
+  Timer,
+  Upload,
+  FileMusic
 } from "lucide-react";
 
 interface Assignment {
@@ -54,6 +56,7 @@ export const AssignmentViewer = () => {
   const [myPartVolume, setMyPartVolume] = useState([50]);
   const [metronomeVolume, setMetronomeVolume] = useState([30]);
   const [currentFileIndex, setCurrentFileIndex] = useState(0);
+  const [showMusicUpload, setShowMusicUpload] = useState(false);
 
   useEffect(() => {
     if (assignmentId) {
@@ -222,6 +225,9 @@ export const AssignmentViewer = () => {
                   Mark Complete
                 </Button>
               )}
+              <Button onClick={() => setShowMusicUpload(true)} size="sm" variant="outline">
+                <Upload className="h-3 w-3 mr-1" />
+                Upload Music
             </div>
           </div>
         </div>
