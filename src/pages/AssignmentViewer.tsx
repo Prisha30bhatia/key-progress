@@ -131,6 +131,15 @@ export const AssignmentViewer = () => {
   };
 
   const startPlayback = async () => {
+    if (!assignment?.sheet_music_url) {
+      toast({
+        title: "No Sheet Music",
+        description: "No sheet music available for playback",
+        variant: "destructive",
+      });
+      return;
+    }
+
     try {
       // Initialize audio context if not already done
       if (!audioContext) {
@@ -138,36 +147,53 @@ export const AssignmentViewer = () => {
         setAudioContext(ctx);
       }
 
-      // Generate mock notes for demonstration
-      const mockNotes = generateMockSheetMusicNotes();
-      
-      // Call the edge function to generate audio sequence
-      const { data, error } = await supabase.functions.invoke('generate-sheet-music-audio', {
+      toast({
+        title: "Analyzing Sheet Music",
+        description: "Reading notes from the sheet music...",
+      });
+
+      // First analyze the sheet music to get the actual notes
+      const { data: analysisData, error: analysisError } = await supabase.functions.invoke('analyze-sheet-music', {
         body: { 
-          notes: mockNotes, 
-          tempo: tempo[0] 
+          imageUrl: assignment.sheet_music_url,
+          assignmentId: assignment.id
         }
       });
 
-      if (error) {
-        console.error('Error generating audio:', error);
+      if (analysisError) {
+        console.error('Analysis error:', analysisError);
         toast({
-          title: "Playback Error",
-          description: "Could not generate audio for sheet music",
+          title: "Analysis Error",
+          description: "Could not analyze sheet music. Using demo notes instead.",
           variant: "destructive",
         });
+        // Fall back to mock notes if analysis fails
+        const mockNotes = generateMockSheetMusicNotes();
+        await generateAndPlayAudio(mockNotes);
         return;
       }
 
-      setCurrentAudioSequence(data.audioSequence);
+      const detectedNotes = analysisData.detectedNotes || [];
       
-      // Play the audio sequence
-      playAudioSequence(data.audioSequence);
+      if (detectedNotes.length === 0) {
+        toast({
+          title: "No Notes Detected",
+          description: "Using demo notes for playback",
+        });
+        const mockNotes = generateMockSheetMusicNotes();
+        await generateAndPlayAudio(mockNotes);
+        return;
+      }
 
-      toast({
-        title: "Playing Sheet Music",
-        description: `Playing ${mockNotes.length} notes at ${tempo[0]} BPM`,
-      });
+      // Convert detected notes to the format expected by the audio generator
+      const audioNotes = detectedNotes.map((note: any) => ({
+        note_name: note.note_name,
+        duration: note.duration || "quarter",
+        measure_number: note.measure_number || 1,
+        beat_position: note.beat_position || 1
+      }));
+
+      await generateAndPlayAudio(audioNotes);
 
     } catch (error: any) {
       console.error('Playback error:', error);
@@ -177,6 +203,41 @@ export const AssignmentViewer = () => {
         variant: "destructive",
       });
     }
+  };
+
+  const generateAndPlayAudio = async (notes: any[]) => {
+    toast({
+      title: "Generating Audio",
+      description: "Creating playback sequence...",
+    });
+
+    // Call the edge function to generate audio sequence
+    const { data, error } = await supabase.functions.invoke('generate-sheet-music-audio', {
+      body: { 
+        notes: notes, 
+        tempo: tempo[0] 
+      }
+    });
+
+    if (error) {
+      console.error('Error generating audio:', error);
+      toast({
+        title: "Audio Generation Error",
+        description: "Could not generate audio for sheet music",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setCurrentAudioSequence(data.audioSequence);
+    
+    // Play the audio sequence
+    playAudioSequence(data.audioSequence);
+
+    toast({
+      title: "Playing Sheet Music",
+      description: `Playing ${notes.length} detected notes at ${tempo[0]} BPM`,
+    });
   };
 
   const stopPlayback = () => {
