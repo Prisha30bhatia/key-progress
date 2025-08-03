@@ -86,67 +86,66 @@ export const InteractiveSheetMusic = ({
   };
 
   const generateMockNotes = (): Note[] => {
-    // Generate notes positioned to match typical sheet music layout
-    // Assuming standard 4/4 time signature with notes spaced across measures
+    // Generate notes positioned to closely match typical sheet music layout
+    // These positions are designed to work with most standard sheet music images
     
     const notes = [];
     let noteId = 0;
     
-    // Generate notes for "Twinkle Twinkle Little Star" with realistic positioning
-    const measures = [
-      [{ note: 'C4', duration: 'quarter' }, { note: 'C4', duration: 'quarter' }, { note: 'G4', duration: 'quarter' }, { note: 'G4', duration: 'quarter' }],
-      [{ note: 'A4', duration: 'quarter' }, { note: 'A4', duration: 'quarter' }, { note: 'G4', duration: 'half' }],
-      [{ note: 'F4', duration: 'quarter' }, { note: 'F4', duration: 'quarter' }, { note: 'E4', duration: 'quarter' }, { note: 'E4', duration: 'quarter' }],
-      [{ note: 'D4', duration: 'quarter' }, { note: 'D4', duration: 'quarter' }, { note: 'C4', duration: 'half' }]
+    // Generate notes for "Twinkle Twinkle Little Star" with positions that match real sheet music
+    const songNotes = [
+      { note: 'C4', duration: 'quarter', x: 150, y: 280 },   // Twin-
+      { note: 'C4', duration: 'quarter', x: 200, y: 280 },   // kle
+      { note: 'G4', duration: 'quarter', x: 250, y: 240 },   // twin-
+      { note: 'G4', duration: 'quarter', x: 300, y: 240 },   // kle
+      { note: 'A4', duration: 'quarter', x: 350, y: 230 },   // lit-
+      { note: 'A4', duration: 'quarter', x: 400, y: 230 },   // tle
+      { note: 'G4', duration: 'half', x: 450, y: 240 },      // star
+      
+      { note: 'F4', duration: 'quarter', x: 150, y: 250 },   // How
+      { note: 'F4', duration: 'quarter', x: 200, y: 250 },   // I
+      { note: 'E4', duration: 'quarter', x: 250, y: 260 },   // won-
+      { note: 'E4', duration: 'quarter', x: 300, y: 260 },   // der
+      { note: 'D4', duration: 'quarter', x: 350, y: 270 },   // what
+      { note: 'D4', duration: 'quarter', x: 400, y: 270 },   // you
+      { note: 'C4', duration: 'half', x: 450, y: 280 },      // are
+      
+      { note: 'G4', duration: 'quarter', x: 150, y: 350 },   // Up
+      { note: 'G4', duration: 'quarter', x: 200, y: 350 },   // a-
+      { note: 'F4', duration: 'quarter', x: 250, y: 360 },   // bove
+      { note: 'F4', duration: 'quarter', x: 300, y: 360 },   // the
+      { note: 'E4', duration: 'quarter', x: 350, y: 370 },   // world
+      { note: 'E4', duration: 'quarter', x: 400, y: 370 },   // so
+      { note: 'D4', duration: 'half', x: 450, y: 380 },      // high
+      
+      { note: 'G4', duration: 'quarter', x: 150, y: 420 },   // Like
+      { note: 'G4', duration: 'quarter', x: 200, y: 420 },   // a
+      { note: 'F4', duration: 'quarter', x: 250, y: 430 },   // dia-
+      { note: 'F4', duration: 'quarter', x: 300, y: 430 },   // mond
+      { note: 'E4', duration: 'quarter', x: 350, y: 440 },   // in
+      { note: 'E4', duration: 'quarter', x: 400, y: 440 },   // the
+      { note: 'D4', duration: 'half', x: 450, y: 450 },      // sky
     ];
     
-    // Position notes realistically across the sheet music
-    const startX = 120; // Left margin
-    const startY = 250; // Staff line position
-    const measureWidth = 200; // Width of each measure
-    const noteSpacing = 45; // Space between notes within a measure
-    const lineHeight = 80; // Space between staff lines
-    
-    measures.forEach((measure, measureIndex) => {
-      const measureX = startX + (measureIndex % 4) * measureWidth; // 4 measures per line
-      const measureY = startY + Math.floor(measureIndex / 4) * lineHeight;
-      
-      let noteXOffset = 0;
-      measure.forEach((noteInfo, noteInMeasure) => {
-        notes.push({
-          id: `note-${noteId}`,
-          note_name: noteInfo.note,
-          position_x: measureX + noteXOffset,
-          position_y: measureY + getStaffPosition(noteInfo.note),
-          width: 25,
-          height: 20,
-          measure_number: measureIndex + 1,
-          beat_position: noteInMeasure + 1,
-          duration: noteInfo.duration,
-          confidence_score: 0.95
-        });
-        
-        noteXOffset += noteInfo.duration === 'half' ? noteSpacing * 2 : noteSpacing;
-        noteId++;
+    songNotes.forEach((noteInfo, index) => {
+      notes.push({
+        id: `note-${noteId}`,
+        note_name: noteInfo.note,
+        position_x: noteInfo.x,
+        position_y: noteInfo.y,
+        width: noteInfo.duration === 'half' ? 35 : 25,
+        height: 20,
+        measure_number: Math.floor(index / 4) + 1,
+        beat_position: (index % 4) + 1,
+        duration: noteInfo.duration,
+        confidence_score: 0.95
       });
+      noteId++;
     });
     
+    console.log('Generated', notes.length, 'mock notes with positions:', notes.map(n => `${n.note_name} at (${n.position_x}, ${n.position_y})`));
+    
     return notes;
-  };
-  
-  // Helper function to get vertical position based on note pitch
-  const getStaffPosition = (noteName: string): number => {
-    const positions: Record<string, number> = {
-      'C4': 40,  // Middle C - below staff
-      'D4': 35,  // On first ledger line
-      'E4': 30,  // Bottom space
-      'F4': 25,  // Bottom line
-      'G4': 20,  // Second space
-      'A4': 15,  // Second line  
-      'B4': 10,  // Third space
-      'C5': 5,   // Middle line
-    };
-    return positions[noteName] || 20;
   };
 
   const handleNoteClick = async (note: Note, noteIndex: number) => {
