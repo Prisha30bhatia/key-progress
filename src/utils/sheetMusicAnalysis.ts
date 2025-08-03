@@ -38,11 +38,11 @@ export const analyzeSheetMusic = async (imageUrl: string): Promise<DetectedNote[
           
           console.log('Image loaded, dimensions:', img.width, 'x', img.height);
           
-          // Use intelligent positioning instead of unreliable computer vision
-          const detectedNotes = generateIntelligentNotePositions(img.width, img.height);
+          // Use improved computer vision to detect actual notes
+          const detectedNotes = await detectNotesInImage(canvas, img.width, img.height);
           
           if (detectedNotes.length === 0) {
-            console.log('No notes found with computer vision, using intelligent positioning');
+            console.log('No notes found with computer vision, using fallback');
             const fallbackNotes = generateIntelligentNotePositions(img.width, img.height);
             resolve(fallbackNotes);
           } else {
