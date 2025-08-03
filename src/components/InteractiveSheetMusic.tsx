@@ -272,18 +272,30 @@ export const InteractiveSheetMusic = ({
   };
 
   const getScaledPosition = (note: Note) => {
-    if (!imageRef.current || !imageLoaded) return { x: 0, y: 0 };
+    if (!imageRef.current || !imageLoaded) {
+      console.log('Image not loaded yet, using original coordinates');
+      return { 
+        x: note.position_x, 
+        y: note.position_y, 
+        width: note.width, 
+        height: note.height 
+      };
+    }
     
     const img = imageRef.current;
     const scaleX = img.clientWidth / img.naturalWidth;
     const scaleY = img.clientHeight / img.naturalHeight;
     
-    return {
+    const scaledPosition = {
       x: note.position_x * scaleX,
       y: note.position_y * scaleY,
       width: note.width * scaleX,
       height: note.height * scaleY
     };
+    
+    console.log(`Note ${note.note_name}: original(${note.position_x}, ${note.position_y}) -> scaled(${scaledPosition.x}, ${scaledPosition.y}), scale(${scaleX}, ${scaleY})`);
+    
+    return scaledPosition;
   };
 
   const getPlaybackBarPosition = () => {
@@ -466,10 +478,10 @@ export const InteractiveSheetMusic = ({
                       : 'border-blue-500/60 bg-blue-500/10 hover:border-blue-500 hover:bg-blue-500/20'
                   }`}
                   style={{
-                    left: `${position.x - 5}px`,
-                    top: `${position.y - 5}px`,
-                    width: `${position.width + 10}px`,
-                    height: `${position.height + 10}px`,
+                    left: `${position.x - (position.width / 2)}px`,
+                    top: `${position.y - (position.height / 2)}px`,
+                    width: `${position.width}px`,
+                    height: `${position.height}px`,
                   }}
                   onMouseDown={(e) => handleMouseDown(e, note, noteIndex)}
                   title={`${note.note_name} - ${note.duration} note ${calibrationMode ? '(Drag to align with actual note)' : onNoteClickForPlayback ? '(Click to start playback here)' : ''}`}
