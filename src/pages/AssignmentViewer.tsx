@@ -143,10 +143,16 @@ export const AssignmentViewer = () => {
     }
 
     try {
-      // Initialize audio context if not already done
-      if (!audioContext) {
-        const ctx = new AudioContext();
+      // Initialize audio context with user interaction (required by browsers)
+      let ctx = audioContext;
+      if (!ctx) {
+        ctx = new AudioContext();
         setAudioContext(ctx);
+      }
+      
+      // Resume audio context if suspended (browser requirement)
+      if (ctx.state === 'suspended') {
+        await ctx.resume();
       }
 
       toast({
