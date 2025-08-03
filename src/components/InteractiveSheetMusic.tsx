@@ -3,12 +3,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
 import { 
   Music, 
   Play, 
   Volume2, 
-  Info,
   Target,
   RotateCcw
 } from "lucide-react";
@@ -28,7 +26,7 @@ interface Note {
 
 interface MusicUpload {
   id: string;
-  file_url: string;
+  file_url?: string;
   filename: string;
   analysis_status: string;
 }
@@ -62,53 +60,22 @@ export const InteractiveSheetMusic = ({
     try {
       setLoading(true);
 
-      // Get the image URL
-      const { data: urlData } = await supabase.storage
-        .from('music-files')
-        .createSignedUrl(musicUpload.file_url, 3600);
-
-      if (urlData?.signedUrl) {
-        setImageUrl(urlData.signedUrl);
+      // Use the file URL if available
+      if (musicUpload.file_url) {
+        setImageUrl(musicUpload.file_url);
       }
 
-      // Load detected notes using raw SQL to bypass type issues
-      const { data: notesData, error: notesError } = await supabase
-        .rpc('get_sheet_music_notes', { upload_id: musicUpload.id });
+      // Generate mock notes for demonstration
+      setNotes(generateMockNotes());
 
-      if (notesError) {
-        console.error('Notes error:', notesError);
-        // Mock notes for demonstration
-        setNotes(generateMockNotes());
-      } else {
-        setNotes(notesData || generateMockNotes());
-      }
-
-      // Load student's previous interactions if student
-      if (isStudent) {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          const { data: interactions, error: interactionsError } = await supabase
-            .rpc('get_note_interactions', { 
-              student_id: user.id, 
-              assignment_id: assignmentId 
-            });
-
-          if (!interactionsError && interactions) {
-            const clickedSet = new Set(interactions.map((i: any) => i.note_id));
-            setClickedNotes(clickedSet);
-          }
-        }
-      }
+      toast({
+        title: "Demo Mode",
+        description: "Interactive sheet music loaded with sample notes",
+      });
 
     } catch (error: any) {
       console.error('Error loading sheet music:', error);
-      // Use mock data for demonstration
       setNotes(generateMockNotes());
-      
-      toast({
-        title: "Demo Mode",
-        description: "Using sample data for demonstration",
-      });
     } finally {
       setLoading(false);
     }
@@ -133,35 +100,11 @@ export const InteractiveSheetMusic = ({
   };
 
   const handleNoteClick = async (note: Note) => {
-    if (!isStudent) {
-      setSelectedNote(note);
-      return;
-    }
+    setSelectedNote(note);
 
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      // Record the interaction using raw SQL
-      const { error } = await supabase
-        .rpc('record_note_interaction', {
-          student_id: user.id,
-          note_id: note.id,
-          assignment_id: assignmentId,
-          interaction_type: 'click',
-          interaction_data: {
-            note_name: note.note_name,
-            clicked_at: new Date().toISOString()
-          }
-        });
-
-      if (error) {
-        console.error('Error recording interaction:', error);
-      }
-
-      // Update local state
+    if (isStudent) {
+      // Update local state for students
       setClickedNotes(prev => new Set([...prev, note.id]));
-      setSelectedNote(note);
 
       // Play note sound
       playNoteSound(note.note_name);
@@ -170,9 +113,6 @@ export const InteractiveSheetMusic = ({
         title: `Played ${note.note_name}`,
         description: `${note.duration} note in measure ${note.measure_number}`,
       });
-
-    } catch (error: any) {
-      console.error('Error recording note interaction:', error);
     }
   };
 
@@ -211,29 +151,13 @@ export const InteractiveSheetMusic = ({
   const resetProgress = async () => {
     if (!isStudent) return;
 
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+    setClickedNotes(new Set());
+    setSelectedNote(null);
 
-      await supabase.rpc('reset_note_interactions', {
-        student_id: user.id,
-        assignment_id: assignmentId
-      });
-
-      setClickedNotes(new Set());
-      setSelectedNote(null);
-
-      toast({
-        title: "Progress reset",
-        description: "All note interactions have been cleared",
-      });
-
-    } catch (error: any) {
-      console.error('Error resetting progress:', error);
-      // Reset locally even if DB call fails
-      setClickedNotes(new Set());
-      setSelectedNote(null);
-    }
+    toast({
+      title: "Progress reset",
+      description: "All note interactions have been cleared",
+    });
   };
 
   const getScaledPosition = (note: Note) => {

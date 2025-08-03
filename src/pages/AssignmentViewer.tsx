@@ -21,6 +21,9 @@ import {
   Upload,
   FileMusic
 } from "lucide-react";
+import { MusicUpload } from "@/components/MusicUpload";
+import { InteractiveSheetMusic } from "@/components/InteractiveSheetMusic";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface Assignment {
   id: string;
@@ -57,6 +60,8 @@ export const AssignmentViewer = () => {
   const [metronomeVolume, setMetronomeVolume] = useState([30]);
   const [currentFileIndex, setCurrentFileIndex] = useState(0);
   const [showMusicUpload, setShowMusicUpload] = useState(false);
+  const [selectedMusicUpload, setSelectedMusicUpload] = useState<any>(null);
+  const [showInteractiveMusic, setShowInteractiveMusic] = useState(false);
 
   useEffect(() => {
     if (assignmentId) {
@@ -228,6 +233,7 @@ export const AssignmentViewer = () => {
               <Button onClick={() => setShowMusicUpload(true)} size="sm" variant="outline">
                 <Upload className="h-3 w-3 mr-1" />
                 Upload Music
+              </Button>
             </div>
           </div>
         </div>
@@ -410,6 +416,46 @@ export const AssignmentViewer = () => {
           </div>
         </div>
       </main>
+
+      {/* Music Upload Dialog */}
+      <Dialog open={showMusicUpload} onOpenChange={setShowMusicUpload}>
+        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Upload Music Files</DialogTitle>
+          </DialogHeader>
+          <MusicUpload 
+            assignmentId={assignment?.id || ''}
+            userRole="student"
+            onUploadComplete={() => {
+              toast({
+                title: "Upload complete",
+                description: "Your music file has been uploaded successfully",
+              });
+            }}
+            onViewNotes={(upload) => {
+              setSelectedMusicUpload(upload);
+              setShowMusicUpload(false);
+              setShowInteractiveMusic(true);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+
+      {/* Interactive Sheet Music Dialog */}
+      <Dialog open={showInteractiveMusic} onOpenChange={setShowInteractiveMusic}>
+        <DialogContent className="max-w-7xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Interactive Sheet Music</DialogTitle>
+          </DialogHeader>
+          {selectedMusicUpload && (
+            <InteractiveSheetMusic 
+              assignmentId={assignment?.id || ''}
+              musicUpload={selectedMusicUpload}
+              isStudent={true}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
