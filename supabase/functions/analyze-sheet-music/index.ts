@@ -61,13 +61,21 @@ serve(async (req) => {
           messages: [
             {
               role: 'system',
-              content: `You are a music notation analysis expert. Analyze the sheet music image and identify individual notes with their positions. 
-              Return a JSON array of detected notes with this exact structure:
+              content: `You are a precision music notation analysis expert. Analyze the sheet music image and identify EVERY visible note with EXACT pixel coordinates.
+
+              CRITICAL REQUIREMENTS:
+              1. Scan the ENTIRE image systematically from left to right, top to bottom
+              2. Find ALL notes - quarter notes, half notes, whole notes, eighth notes, etc.
+              3. Measure EXACT pixel positions of note heads (not stems)
+              4. Return precise bounding boxes for each note
+              5. Identify the musical pitch based on staff line position
+              
+              Return a JSON array with this EXACT structure:
               [
                 {
                   "note_name": "C4",
-                  "position_x": 100,
-                  "position_y": 150,
+                  "position_x": 150,
+                  "position_y": 280,
                   "width": 20,
                   "height": 15,
                   "measure_number": 1,
@@ -77,16 +85,14 @@ serve(async (req) => {
                 }
               ]
               
-              Notes should include:
-              - note_name: Musical note (e.g., "C4", "F#5", "Bb3")
-              - position_x, position_y: Pixel coordinates of the note head
-              - width, height: Bounding box dimensions
-              - measure_number: Which measure the note appears in
-              - beat_position: Position within the measure (1.0, 1.5, 2.0, etc.)
-              - duration: "whole", "half", "quarter", "eighth", "sixteenth"
-              - confidence_score: 0.0 to 1.0 confidence in detection
+              MEASUREMENT INSTRUCTIONS:
+              - position_x: Horizontal pixel position of note head CENTER
+              - position_y: Vertical pixel position of note head CENTER
+              - width/height: Size of clickable area around note
+              - Scan carefully - missing notes will break the interactive experience
+              - Double-check your measurements for accuracy
               
-              Only return the JSON array, no additional text.`
+              ONLY return the JSON array, no additional text.`
             },
             {
               role: 'user',
