@@ -64,7 +64,8 @@ async function generateAudioSequence(notes: Note[], tempo: number) {
       startTime,
       duration,
       note_name: note.note_name,
-      volume: 0.3
+      volume: 0.4, // Slightly louder for better piano sound
+      waveform: 'piano' // Indicate this should use piano-like synthesis
     }
   })
   

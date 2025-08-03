@@ -263,32 +263,71 @@ export const AssignmentViewer = () => {
     setPlaybackTimeouts(timeouts);
   };
 
-  const playTone = (ctx: AudioContext, frequency: number, duration: number, volume: number = 0.3) => {
-    const oscillator = ctx.createOscillator();
-    const gainNode = ctx.createGain();
+  const playTone = (ctx: AudioContext, frequency: number, duration: number, volume: number = 0.4) => {
+    // Create a more realistic piano-like sound using multiple oscillators
+    const fundamental = ctx.createOscillator();
+    const harmonic1 = ctx.createOscillator();
+    const harmonic2 = ctx.createOscillator();
     
-    oscillator.connect(gainNode);
+    const gainNode = ctx.createGain();
+    const harmonic1Gain = ctx.createGain();
+    const harmonic2Gain = ctx.createGain();
+    
+    // Mix the oscillators for a richer piano-like sound
+    fundamental.connect(gainNode);
+    harmonic1.connect(harmonic1Gain);
+    harmonic2.connect(harmonic2Gain);
+    
+    harmonic1Gain.connect(gainNode);
+    harmonic2Gain.connect(gainNode);
     gainNode.connect(ctx.destination);
     
-    oscillator.frequency.value = frequency;
-    oscillator.type = 'sine';
+    // Set frequencies (fundamental + harmonics)
+    fundamental.frequency.value = frequency;
+    harmonic1.frequency.value = frequency * 2; // Octave
+    harmonic2.frequency.value = frequency * 3; // Fifth
     
-    // Apply volume controls
+    // Use triangle wave for more mellow piano-like sound
+    fundamental.type = 'triangle';
+    harmonic1.type = 'sine';
+    harmonic2.type = 'sine';
+    
+    // Set volumes with harmonics being quieter
     const finalVolume = volume * (myPartVolume[0] / 100);
     gainNode.gain.setValueAtTime(finalVolume, ctx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration);
+    harmonic1Gain.gain.setValueAtTime(finalVolume * 0.3, ctx.currentTime);
+    harmonic2Gain.gain.setValueAtTime(finalVolume * 0.1, ctx.currentTime);
     
-    oscillator.start(ctx.currentTime);
-    oscillator.stop(ctx.currentTime + duration);
+    // Piano-like envelope (quick attack, gradual decay)
+    gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration * 0.8);
+    harmonic1Gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration * 0.6);
+    harmonic2Gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration * 0.4);
+    
+    // Start and stop all oscillators
+    const startTime = ctx.currentTime;
+    const endTime = startTime + duration;
+    
+    [fundamental, harmonic1, harmonic2].forEach(osc => {
+      osc.start(startTime);
+      osc.stop(endTime);
+    });
   };
 
   const generateMockSheetMusicNotes = () => {
-    const noteNames = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'];
-    const durations = ['quarter', 'quarter', 'half', 'quarter', 'quarter', 'quarter', 'quarter', 'whole'];
+    // Generate "Twinkle Twinkle Little Star" note pattern
+    const twinklePattern = [
+      'C4', 'C4', 'G4', 'G4', 'A4', 'A4', 'G4',      // Twinkle twinkle little star
+      'F4', 'F4', 'E4', 'E4', 'D4', 'D4', 'C4'       // How I wonder what you are
+    ];
     
-    return Array.from({ length: 8 }, (_, i) => ({
-      note_name: noteNames[i],
-      duration: durations[i],
+    const durations = [
+      'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'half',
+      'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'half'
+    ];
+    
+    return twinklePattern.map((note, i) => ({
+      note_name: note,
+      duration: durations[i] || 'quarter',
       measure_number: Math.floor(i / 4) + 1,
       beat_position: (i % 4) + 1
     }));
