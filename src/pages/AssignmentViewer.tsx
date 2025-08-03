@@ -62,6 +62,9 @@ export const AssignmentViewer = () => {
   const [showMusicUpload, setShowMusicUpload] = useState(false);
   const [selectedMusicUpload, setSelectedMusicUpload] = useState<any>(null);
   const [showInteractiveMusic, setShowInteractiveMusic] = useState(false);
+  const [audioContext, setAudioContext] = useState<AudioContext | null>(null);
+  const [currentAudioSequence, setCurrentAudioSequence] = useState<any[]>([]);
+  const [playbackTimeouts, setPlaybackTimeouts] = useState<NodeJS.Timeout[]>([]);
 
   useEffect(() => {
     if (assignmentId) {
@@ -103,20 +106,131 @@ export const AssignmentViewer = () => {
     }
   };
 
-  const handlePlayPause = () => {
+  const handlePlayPause = async () => {
+    if (isPlaying) {
+      stopPlayback();
+    } else {
+      await startPlayback();
+    }
     setIsPlaying(!isPlaying);
   };
 
   const handleStop = () => {
+    stopPlayback();
     setIsPlaying(false);
     setCurrentTime(0);
   };
 
   const handleReset = () => {
+    stopPlayback();
     setCurrentTime(0);
     setTempo([120]);
     setMyPartVolume([50]);
     setMetronomeVolume([30]);
+    setIsPlaying(false);
+  };
+
+  const startPlayback = async () => {
+    try {
+      // Initialize audio context if not already done
+      if (!audioContext) {
+        const ctx = new AudioContext();
+        setAudioContext(ctx);
+      }
+
+      // Generate mock notes for demonstration
+      const mockNotes = generateMockSheetMusicNotes();
+      
+      // Call the edge function to generate audio sequence
+      const { data, error } = await supabase.functions.invoke('generate-sheet-music-audio', {
+        body: { 
+          notes: mockNotes, 
+          tempo: tempo[0] 
+        }
+      });
+
+      if (error) {
+        console.error('Error generating audio:', error);
+        toast({
+          title: "Playback Error",
+          description: "Could not generate audio for sheet music",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setCurrentAudioSequence(data.audioSequence);
+      
+      // Play the audio sequence
+      playAudioSequence(data.audioSequence);
+
+      toast({
+        title: "Playing Sheet Music",
+        description: `Playing ${mockNotes.length} notes at ${tempo[0]} BPM`,
+      });
+
+    } catch (error: any) {
+      console.error('Playback error:', error);
+      toast({
+        title: "Playback Error", 
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const stopPlayback = () => {
+    // Clear all timeouts
+    playbackTimeouts.forEach(timeout => clearTimeout(timeout));
+    setPlaybackTimeouts([]);
+    setCurrentTime(0);
+  };
+
+  const playAudioSequence = (audioSequence: any[]) => {
+    const ctx = audioContext || new AudioContext();
+    const timeouts: NodeJS.Timeout[] = [];
+
+    audioSequence.forEach((note) => {
+      const timeout = setTimeout(() => {
+        playTone(ctx, note.frequency, note.duration, note.volume);
+        setCurrentTime(note.startTime);
+      }, note.startTime * 1000);
+      
+      timeouts.push(timeout);
+    });
+
+    setPlaybackTimeouts(timeouts);
+  };
+
+  const playTone = (ctx: AudioContext, frequency: number, duration: number, volume: number = 0.3) => {
+    const oscillator = ctx.createOscillator();
+    const gainNode = ctx.createGain();
+    
+    oscillator.connect(gainNode);
+    gainNode.connect(ctx.destination);
+    
+    oscillator.frequency.value = frequency;
+    oscillator.type = 'sine';
+    
+    // Apply volume controls
+    const finalVolume = volume * (myPartVolume[0] / 100);
+    gainNode.gain.setValueAtTime(finalVolume, ctx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration);
+    
+    oscillator.start(ctx.currentTime);
+    oscillator.stop(ctx.currentTime + duration);
+  };
+
+  const generateMockSheetMusicNotes = () => {
+    const noteNames = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'];
+    const durations = ['quarter', 'quarter', 'half', 'quarter', 'quarter', 'quarter', 'quarter', 'whole'];
+    
+    return Array.from({ length: 8 }, (_, i) => ({
+      note_name: noteNames[i],
+      duration: durations[i],
+      measure_number: Math.floor(i / 4) + 1,
+      beat_position: (i % 4) + 1
+    }));
   };
 
   const markComplete = async () => {
