@@ -35,12 +35,16 @@ interface InteractiveSheetMusicProps {
   assignmentId: string;
   musicUpload: MusicUpload;
   isStudent?: boolean;
+  currentPlaybackPosition?: number;
+  onNoteClickForPlayback?: (noteIndex: number) => void;
 }
 
 export const InteractiveSheetMusic = ({ 
   assignmentId, 
   musicUpload, 
-  isStudent = false 
+  isStudent = false,
+  currentPlaybackPosition = -1,
+  onNoteClickForPlayback
 }: InteractiveSheetMusicProps) => {
   const { toast } = useToast();
   const [notes, setNotes] = useState<Note[]>([]);
@@ -99,8 +103,18 @@ export const InteractiveSheetMusic = ({
     }));
   };
 
-  const handleNoteClick = async (note: Note) => {
+  const handleNoteClick = async (note: Note, noteIndex: number) => {
     setSelectedNote(note);
+
+    // If playback callback is provided, start playback from this note
+    if (onNoteClickForPlayback) {
+      onNoteClickForPlayback(noteIndex);
+      toast({
+        title: `Starting playback from ${note.note_name}`,
+        description: `Playing from measure ${note.measure_number}`,
+      });
+      return;
+    }
 
     if (isStudent) {
       // Update local state for students
@@ -173,6 +187,20 @@ export const InteractiveSheetMusic = ({
       width: note.width * scaleX,
       height: note.height * scaleY
     };
+  };
+
+  const getPlaybackBarPosition = () => {
+    if (currentPlaybackPosition < 0 || currentPlaybackPosition >= notes.length) return 0;
+    
+    const currentNote = notes[currentPlaybackPosition];
+    const position = imageUrl ? getScaledPosition(currentNote) : {
+      x: currentNote.position_x * 0.8,
+      y: currentNote.position_y * 1.2,
+      width: currentNote.width * 2,
+      height: currentNote.height * 2
+    };
+    
+    return position.x;
   };
 
   if (loading) {
@@ -251,8 +279,18 @@ export const InteractiveSheetMusic = ({
               </div>
             )}
 
+            {/* Red Progress Bar */}
+            {currentPlaybackPosition >= 0 && notes.length > 0 && (
+              <div 
+                className="absolute top-0 bottom-0 w-1 bg-red-500 z-20 transition-all duration-200"
+                style={{
+                  left: `${getPlaybackBarPosition()}px`,
+                }}
+              />
+            )}
+
             {/* Note Overlays */}
-            {(!imageUrl || imageLoaded) && notes.map((note) => {
+            {(!imageUrl || imageLoaded) && notes.map((note, noteIndex) => {
               const position = imageUrl ? getScaledPosition(note) : {
                 x: note.position_x * 0.8,
                 y: note.position_y * 1.2,
@@ -262,12 +300,15 @@ export const InteractiveSheetMusic = ({
               
               const isClicked = clickedNotes.has(note.id);
               const isSelected = selectedNote?.id === note.id;
+              const isCurrentlyPlaying = currentPlaybackPosition === noteIndex;
 
               return (
                 <button
                   key={note.id}
                   className={`absolute border-2 rounded transition-all duration-200 ${
-                    isSelected
+                    isCurrentlyPlaying
+                      ? 'border-red-500 bg-red-500/30 shadow-lg scale-110'
+                      : isSelected
                       ? 'border-music-primary bg-music-primary/20 shadow-lg'
                       : isClicked
                       ? 'border-green-500 bg-green-500/20'
@@ -279,8 +320,8 @@ export const InteractiveSheetMusic = ({
                     width: `${position.width + 10}px`,
                     height: `${position.height + 10}px`,
                   }}
-                  onClick={() => handleNoteClick(note)}
-                  title={`${note.note_name} - ${note.duration} note`}
+                  onClick={() => handleNoteClick(note, noteIndex)}
+                  title={`${note.note_name} - ${note.duration} note ${onNoteClickForPlayback ? '(Click to start playback here)' : ''}`}
                 />
               );
             })}

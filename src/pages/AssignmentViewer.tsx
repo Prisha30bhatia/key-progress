@@ -65,6 +65,8 @@ export const AssignmentViewer = () => {
   const [audioContext, setAudioContext] = useState<AudioContext | null>(null);
   const [currentAudioSequence, setCurrentAudioSequence] = useState<any[]>([]);
   const [playbackTimeouts, setPlaybackTimeouts] = useState<NodeJS.Timeout[]>([]);
+  const [currentPlaybackPosition, setCurrentPlaybackPosition] = useState(-1);
+  const [startFromNoteIndex, setStartFromNoteIndex] = useState(0);
 
   useEffect(() => {
     if (assignmentId) {
@@ -245,14 +247,21 @@ export const AssignmentViewer = () => {
     playbackTimeouts.forEach(timeout => clearTimeout(timeout));
     setPlaybackTimeouts([]);
     setCurrentTime(0);
+    setCurrentPlaybackPosition(-1);
+    setStartFromNoteIndex(0);
   };
 
   const playAudioSequence = (audioSequence: any[]) => {
     const ctx = audioContext || new AudioContext();
     const timeouts: NodeJS.Timeout[] = [];
 
-    audioSequence.forEach((note) => {
+    // Filter audio sequence to start from specified note index
+    const filteredSequence = audioSequence.slice(startFromNoteIndex);
+    
+    filteredSequence.forEach((note, index) => {
+      const actualNoteIndex = startFromNoteIndex + index;
       const timeout = setTimeout(() => {
+        setCurrentPlaybackPosition(actualNoteIndex);
         playTone(ctx, note.frequency, note.duration, note.volume);
         setCurrentTime(note.startTime);
       }, note.startTime * 1000);
@@ -260,6 +269,13 @@ export const AssignmentViewer = () => {
       timeouts.push(timeout);
     });
 
+    // Clear playback position when done
+    const finalTimeout = setTimeout(() => {
+      setCurrentPlaybackPosition(-1);
+      setIsPlaying(false);
+    }, (filteredSequence[filteredSequence.length - 1]?.startTime + filteredSequence[filteredSequence.length - 1]?.duration) * 1000);
+    
+    timeouts.push(finalTimeout);
     setPlaybackTimeouts(timeouts);
   };
 
@@ -367,6 +383,22 @@ export const AssignmentViewer = () => {
       return assignment.sheet_music_url;
     }
     return null;
+  };
+
+  const handleNoteClickForPlayback = (noteIndex: number) => {
+    setStartFromNoteIndex(noteIndex);
+    
+    // Stop current playback if running
+    if (isPlaying) {
+      stopPlayback();
+      setIsPlaying(false);
+    }
+    
+    // Start playback from the selected note
+    if (currentAudioSequence.length > 0) {
+      playAudioSequence(currentAudioSequence);
+      setIsPlaying(true);
+    }
   };
 
   if (loading) {
@@ -666,6 +698,8 @@ export const AssignmentViewer = () => {
               assignmentId={assignment?.id || ''}
               musicUpload={selectedMusicUpload}
               isStudent={true}
+              currentPlaybackPosition={currentPlaybackPosition}
+              onNoteClickForPlayback={handleNoteClickForPlayback}
             />
           )}
         </DialogContent>
