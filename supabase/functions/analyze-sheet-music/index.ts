@@ -163,34 +163,66 @@ serve(async (req) => {
 });
 
 function generateMockNotes(): DetectedNote[] {
-  // Generate "Twinkle Twinkle Little Star" note pattern
-  const twinklePattern = [
-    'C4', 'C4', 'G4', 'G4', 'A4', 'A4', 'G4',      // Twinkle twinkle little star
-    'F4', 'F4', 'E4', 'E4', 'D4', 'D4', 'C4',      // How I wonder what you are
-    'G4', 'G4', 'F4', 'F4', 'E4', 'E4', 'D4',      // Up above the world so high
-    'G4', 'G4', 'F4', 'F4', 'E4', 'E4', 'D4',      // Like a diamond in the sky
-    'C4', 'C4', 'G4', 'G4', 'A4', 'A4', 'G4',      // Twinkle twinkle little star
-    'F4', 'F4', 'E4', 'E4', 'D4', 'D4', 'C4'       // How I wonder what you are
+  // Generate "Twinkle Twinkle Little Star" with proper rhythm
+  const twinkleNotes = [
+    { note: 'C4', duration: 'quarter' },  // Twin-
+    { note: 'C4', duration: 'quarter' },  // kle
+    { note: 'G4', duration: 'quarter' },  // twin-
+    { note: 'G4', duration: 'quarter' },  // kle
+    { note: 'A4', duration: 'quarter' },  // lit-
+    { note: 'A4', duration: 'quarter' },  // tle
+    { note: 'G4', duration: 'half' },     // star
+    
+    { note: 'F4', duration: 'quarter' },  // How
+    { note: 'F4', duration: 'quarter' },  // I
+    { note: 'E4', duration: 'quarter' },  // won-
+    { note: 'E4', duration: 'quarter' },  // der
+    { note: 'D4', duration: 'quarter' },  // what
+    { note: 'D4', duration: 'quarter' },  // you
+    { note: 'C4', duration: 'half' },     // are
+    
+    { note: 'G4', duration: 'quarter' },  // Up
+    { note: 'G4', duration: 'quarter' },  // a-
+    { note: 'F4', duration: 'quarter' },  // bove
+    { note: 'F4', duration: 'quarter' },  // the
+    { note: 'E4', duration: 'quarter' },  // world
+    { note: 'E4', duration: 'quarter' },  // so
+    { note: 'D4', duration: 'half' },     // high
+    
+    { note: 'G4', duration: 'quarter' },  // Like
+    { note: 'G4', duration: 'quarter' },  // a
+    { note: 'F4', duration: 'quarter' },  // dia-
+    { note: 'F4', duration: 'quarter' },  // mond
+    { note: 'E4', duration: 'quarter' },  // in
+    { note: 'E4', duration: 'quarter' },  // the
+    { note: 'D4', duration: 'half' },     // sky
+    
+    { note: 'C4', duration: 'quarter' },  // Twin-
+    { note: 'C4', duration: 'quarter' },  // kle
+    { note: 'G4', duration: 'quarter' },  // twin-
+    { note: 'G4', duration: 'quarter' },  // kle
+    { note: 'A4', duration: 'quarter' },  // lit-
+    { note: 'A4', duration: 'quarter' },  // tle
+    { note: 'G4', duration: 'half' },     // star
+    
+    { note: 'F4', duration: 'quarter' },  // How
+    { note: 'F4', duration: 'quarter' },  // I
+    { note: 'E4', duration: 'quarter' },  // won-
+    { note: 'E4', duration: 'quarter' },  // der
+    { note: 'D4', duration: 'quarter' },  // what
+    { note: 'D4', duration: 'quarter' },  // you
+    { note: 'C4', duration: 'whole' }     // are (longer ending)
   ];
   
-  const durations = [
-    'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'half',
-    'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'half',
-    'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'half',
-    'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'half',
-    'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'half',
-    'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'quarter', 'whole'
-  ];
-  
-  return twinklePattern.map((note, i) => ({
-    note_name: note,
+  return twinkleNotes.map((noteData, i) => ({
+    note_name: noteData.note,
     position_x: 100 + (i % 7) * 80,
     position_y: 200 + Math.floor(i / 7) * 60,
     width: 20,
     height: 15,
     measure_number: Math.floor(i / 4) + 1,
     beat_position: (i % 4) + 1,
-    duration: durations[i] || 'quarter',
+    duration: noteData.duration,
     confidence_score: 0.95
   }));
 }

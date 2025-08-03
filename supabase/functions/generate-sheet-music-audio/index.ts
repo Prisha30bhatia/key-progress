@@ -73,10 +73,14 @@ async function generateAudioSequence(notes: Note[], tempo: number) {
 }
 
 function calculateNoteStartTime(currentNote: Note, previousNotes: Note[], beatDuration: number): number {
-  // Calculate start time based on measure and beat position
-  const measureTime = (currentNote.measure_number - 1) * 4 * beatDuration // 4 beats per measure
-  const beatTime = (currentNote.beat_position - 1) * beatDuration
-  return measureTime + beatTime
+  // Calculate cumulative start time based on previous notes' durations
+  let totalTime = 0
+  
+  for (const note of previousNotes) {
+    totalTime += getNoteDuration(note.duration, beatDuration)
+  }
+  
+  return totalTime
 }
 
 function getNoteDuration(duration: string, beatDuration: number): number {
