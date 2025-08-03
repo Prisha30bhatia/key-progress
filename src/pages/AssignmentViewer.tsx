@@ -251,9 +251,9 @@ export const AssignmentViewer = () => {
                 variant="outline"
                 size="icon"
                 onClick={handleStop}
-                className={`${isPlaying ? 'bg-red-500 hover:bg-red-600 border-red-500 text-white' : ''}`}
+                className="bg-red-500 hover:bg-red-600 border-red-500 text-white"
               >
-                <Circle className={`h-4 w-4 ${isPlaying ? 'fill-current' : ''}`} />
+                <Circle className="h-4 w-4 fill-current" />
               </Button>
             </div>
 
