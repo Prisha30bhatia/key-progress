@@ -450,18 +450,21 @@ export const InteractiveSheetMusic = ({
               />
             )}
 
-            {/* Note Overlays */}
+            {/* Note Overlays - One box per detected note */}
             {(!imageUrl || imageLoaded) && notes.map((note, noteIndex) => {
-              const position = imageUrl ? getScaledPosition(note) : {
-                x: note.position_x * 0.8,
-                y: note.position_y * 1.2,
-                width: note.width * 2,
-                height: note.height * 2
+              // Use exact coordinates from vision analysis
+              const position = imageUrl && imageLoaded ? getScaledPosition(note) : {
+                x: note.position_x,
+                y: note.position_y,
+                width: note.width,
+                height: note.height
               };
               
               const isClicked = clickedNotes.has(note.id);
               const isSelected = selectedNote?.id === note.id;
               const isCurrentlyPlaying = currentPlaybackPosition === noteIndex;
+
+              console.log(`Rendering note ${note.note_name} at position:`, position);
 
               return (
                 <button
