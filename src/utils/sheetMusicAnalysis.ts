@@ -104,9 +104,10 @@ async function detectNotesInImage(canvas: HTMLCanvasElement, width: number, heig
 
 function isLikelyNoteHead(data: Uint8ClampedArray, x: number, y: number, width: number, height: number): boolean {
   // Check if the surrounding area looks like a note head (circular dark area)
-  const radius = 6;
+  const radius = 8;
   let darkPixels = 0;
   let totalPixels = 0;
+  let veryDarkPixels = 0;
   
   for (let dy = -radius; dy <= radius; dy++) {
     for (let dx = -radius; dx <= radius; dx++) {
@@ -119,15 +120,20 @@ function isLikelyNoteHead(data: Uint8ClampedArray, x: number, y: number, width: 
           const pixelIndex = (checkY * width + checkX) * 4;
           const brightness = (data[pixelIndex] + data[pixelIndex + 1] + data[pixelIndex + 2]) / 3;
           
-          if (brightness < 120) darkPixels++;
+          if (brightness < 150) darkPixels++;
+          if (brightness < 80) veryDarkPixels++; // Very dark pixels for note heads
           totalPixels++;
         }
       }
     }
   }
   
-  // If more than 60% of the circular area is dark, it's likely a note head
-  return totalPixels > 0 && (darkPixels / totalPixels) > 0.6;
+  // Enhanced detection: must have a concentrated dark center (note head)
+  const darkRatio = darkPixels / totalPixels;
+  const veryDarkRatio = veryDarkPixels / totalPixels;
+  
+  // Must have significant dark content AND concentrated very dark pixels
+  return totalPixels > 0 && darkRatio > 0.4 && veryDarkRatio > 0.15;
 }
 
 function createNoteFromPosition(x: number, y: number, index: number, imageWidth: number, imageHeight: number): DetectedNote {
