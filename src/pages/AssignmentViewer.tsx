@@ -253,8 +253,8 @@ export const AssignmentViewer = () => {
                 onClick={handleStop}
                 className="relative"
               >
-                <div className="w-4 h-4 rounded-full bg-white border border-gray-300 flex items-center justify-center">
-                  <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                <div className="w-6 h-6 rounded-full bg-white border border-gray-300 flex items-center justify-center">
+                  <div className="w-3 h-3 rounded-full bg-red-500"></div>
                 </div>
               </Button>
             </div>
