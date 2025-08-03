@@ -67,7 +67,7 @@ export const analyzeSheetMusic = async (imageUrl: string): Promise<DetectedNote[
 };
 
 async function detectNotesInImage(canvas: HTMLCanvasElement, width: number, height: number): Promise<DetectedNote[]> {
-  // Use computer vision to detect note-like circular objects
+  // Use computer vision to detect actual musical note shapes
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Cannot get canvas context');
   
@@ -75,65 +75,126 @@ async function detectNotesInImage(canvas: HTMLCanvasElement, width: number, heig
   const data = imageData.data;
   
   const detectedNotes: DetectedNote[] = [];
-  const noteRadius = 8; // Typical note head radius in pixels
   const staffLineHeight = height / 10; // Estimate staff height
   
-  // Scan for dark circular objects that could be note heads
-  for (let y = staffLineHeight; y < height - staffLineHeight; y += 10) {
-    for (let x = 50; x < width - 50; x += 15) {
+  // Scan for musical note shapes (oval note heads with optional stems)
+  for (let y = staffLineHeight; y < height - staffLineHeight; y += 8) {
+    for (let x = 50; x < width - 50; x += 12) {
       const pixelIndex = (y * width + x) * 4;
       const brightness = (data[pixelIndex] + data[pixelIndex + 1] + data[pixelIndex + 2]) / 3;
       
       // Look for dark pixels (potential note heads)
-      if (brightness < 100) {
-        // Check if this looks like a note head by examining surrounding pixels
-        if (isLikelyNoteHead(data, x, y, width, height)) {
+      if (brightness < 80) {
+        // Check if this looks like a musical note (oval head + optional stem)
+        if (isMusicalNote(data, x, y, width, height)) {
           const note = createNoteFromPosition(x, y, detectedNotes.length, width, height);
           detectedNotes.push(note);
           
           // Skip nearby pixels to avoid duplicate detections
-          x += 25;
+          x += 20;
         }
       }
     }
   }
   
-  console.log('Computer vision found', detectedNotes.length, 'potential notes');
+  console.log('Computer vision found', detectedNotes.length, 'musical notes');
   return detectedNotes;
 }
 
-function isLikelyNoteHead(data: Uint8ClampedArray, x: number, y: number, width: number, height: number): boolean {
-  // Check if the surrounding area looks like a note head (circular dark area)
-  const radius = 8;
+function isMusicalNote(data: Uint8ClampedArray, x: number, y: number, width: number, height: number): boolean {
+  // Check if this looks like a musical note based on the reference image patterns
+  // Musical notes have: oval note heads, optional stems, specific proportions
+  
+  const noteHeadRadius = 6;
+  const stemLength = 25;
+  
+  // Check for oval note head (filled or hollow)
+  const hasNoteHead = hasOvalNoteHead(data, x, y, noteHeadRadius, width, height);
+  if (!hasNoteHead) return false;
+  
+  // Check for optional vertical stem (above or below note head)
+  const hasStem = hasVerticalStem(data, x, y, stemLength, width, height);
+  
+  // A musical note must have a note head, and may have a stem
+  return hasNoteHead;
+}
+
+function hasOvalNoteHead(data: Uint8ClampedArray, centerX: number, centerY: number, radius: number, width: number, height: number): boolean {
   let darkPixels = 0;
   let totalPixels = 0;
-  let veryDarkPixels = 0;
+  let edgePixels = 0;
   
+  // Check for oval shape - wider horizontally than vertically
   for (let dy = -radius; dy <= radius; dy++) {
-    for (let dx = -radius; dx <= radius; dx++) {
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      if (distance <= radius) {
-        const checkX = x + dx;
-        const checkY = y + dy;
+    for (let dx = -Math.floor(radius * 1.2); dx <= Math.floor(radius * 1.2); dx++) {
+      // Oval equation: (x/a)² + (y/b)² <= 1 where a > b
+      const normalizedX = dx / (radius * 1.2);
+      const normalizedY = dy / radius;
+      const distance = normalizedX * normalizedX + normalizedY * normalizedY;
+      
+      if (distance <= 1) {
+        const checkX = centerX + dx;
+        const checkY = centerY + dy;
         
         if (checkX >= 0 && checkX < width && checkY >= 0 && checkY < height) {
           const pixelIndex = (checkY * width + checkX) * 4;
           const brightness = (data[pixelIndex] + data[pixelIndex + 1] + data[pixelIndex + 2]) / 3;
           
-          if (brightness < 150) darkPixels++;
-          if (brightness < 80) veryDarkPixels++; // Very dark pixels for note heads
+          if (brightness < 100) {
+            darkPixels++;
+            // Check if this is an edge pixel for hollow notes
+            if (distance > 0.4) edgePixels++;
+          }
           totalPixels++;
         }
       }
     }
   }
   
-  // Enhanced detection: must have a concentrated dark center (note head)
   const darkRatio = darkPixels / totalPixels;
-  const veryDarkRatio = veryDarkPixels / totalPixels;
+  const edgeRatio = edgePixels / darkPixels;
   
-  // Must have significant dark content AND concentrated very dark pixels
-  return totalPixels > 0 && darkRatio > 0.4 && veryDarkRatio > 0.15;
+  // Musical note heads are either:
+  // 1. Filled (high dark ratio, like quarter/eighth notes)
+  // 2. Hollow with dark edge (moderate dark ratio with high edge ratio, like half/whole notes)
+  return totalPixels > 0 && (
+    darkRatio > 0.6 || // Filled note head
+    (darkRatio > 0.2 && edgeRatio > 0.4) // Hollow note head with dark outline
+  );
+}
+
+function hasVerticalStem(data: Uint8ClampedArray, noteX: number, noteY: number, stemLength: number, width: number, height: number): boolean {
+  // Check for vertical line above or below the note head
+  let stemPixelsUp = 0;
+  let stemPixelsDown = 0;
+  const stemWidth = 2; // Stems are thin
+  
+  // Check upward stem
+  for (let y = noteY - 5; y >= Math.max(0, noteY - stemLength); y--) {
+    for (let dx = -stemWidth; dx <= stemWidth; dx++) {
+      const x = noteX + dx;
+      if (x >= 0 && x < width) {
+        const pixelIndex = (y * width + x) * 4;
+        const brightness = (data[pixelIndex] + data[pixelIndex + 1] + data[pixelIndex + 2]) / 3;
+        if (brightness < 100) stemPixelsUp++;
+      }
+    }
+  }
+  
+  // Check downward stem
+  for (let y = noteY + 5; y <= Math.min(height - 1, noteY + stemLength); y++) {
+    for (let dx = -stemWidth; dx <= stemWidth; dx++) {
+      const x = noteX + dx;
+      if (x >= 0 && x < width) {
+        const pixelIndex = (y * width + x) * 4;
+        const brightness = (data[pixelIndex] + data[pixelIndex + 1] + data[pixelIndex + 2]) / 3;
+        if (brightness < 100) stemPixelsDown++;
+      }
+    }
+  }
+  
+  // A stem should have a reasonable number of dark pixels in a vertical line
+  return stemPixelsUp > 15 || stemPixelsDown > 15;
 }
 
 function createNoteFromPosition(x: number, y: number, index: number, imageWidth: number, imageHeight: number): DetectedNote {
