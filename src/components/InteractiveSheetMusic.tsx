@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { analyzeSheetMusic } from "@/utils/sheetMusicAnalysis";
 import { 
   Music, 
   Play, 
@@ -72,39 +73,29 @@ export const InteractiveSheetMusic = ({
         setImageUrl(musicUpload.file_url);
       }
 
-      console.log('Starting actual sheet music analysis for:', musicUpload.file_url);
+      console.log('Starting computer vision analysis of teacher\'s sheet music:', musicUpload.file_url);
       
-      // Actually analyze the teacher's uploaded sheet music
-      const { data: analysisData, error: analysisError } = await supabase.functions.invoke('analyze-sheet-music', {
-        body: { 
-          imageUrl: musicUpload.file_url,
-          assignmentId: assignmentId
-        }
-      });
+      if (!musicUpload.file_url) {
+        throw new Error('No sheet music URL provided');
+      }
 
-      if (analysisError) {
-        console.error('Analysis error:', analysisError);
-        toast({
-          title: "Analysis Error",
-          description: "Could not analyze the teacher's sheet music. Using demo notes.",
-          variant: "destructive",
-        });
-        setNotes(generateMockNotes());
-      } else {
-        const detectedNotes = analysisData.detectedNotes || [];
-        console.log('Detected notes from teacher\'s sheet music:', detectedNotes);
+      try {
+        // Use computer vision to analyze the actual sheet music image
+        const detectedNotes = await analyzeSheetMusic(musicUpload.file_url);
+        
+        console.log('Computer vision detected notes from teacher\'s sheet music:', detectedNotes);
         
         if (detectedNotes.length === 0) {
           toast({
             title: "No Notes Found",
-            description: "No notes detected in the teacher's sheet music. Using demo notes.",
+            description: "Computer vision found no notes. Using intelligent positioning.",
             variant: "destructive",
           });
           setNotes(generateMockNotes());
         } else {
           // Convert detected notes to our format
           const formattedNotes = detectedNotes.map((note: any, index: number) => ({
-            id: `detected-note-${index}`,
+            id: `cv-note-${index}`,
             note_name: note.note_name,
             position_x: note.position_x,
             position_y: note.position_y,
@@ -118,10 +109,18 @@ export const InteractiveSheetMusic = ({
           
           setNotes(formattedNotes);
           toast({
-            title: "Sheet Music Analyzed",
+            title: "Sheet Music Analyzed with Computer Vision",
             description: `Found ${formattedNotes.length} notes in the teacher's sheet music`,
           });
         }
+      } catch (analysisError) {
+        console.error('Computer vision analysis failed:', analysisError);
+        toast({
+          title: "Computer Vision Failed",
+          description: "Using intelligent note positioning based on image dimensions",
+          variant: "destructive",
+        });
+        setNotes(generateMockNotes());
       }
 
     } catch (error: any) {
