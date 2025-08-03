@@ -190,7 +190,10 @@ export const InteractiveSheetMusic = ({
   };
 
   const getPlaybackBarPosition = () => {
-    if (currentPlaybackPosition < 0 || currentPlaybackPosition >= notes.length) return 0;
+    if (currentPlaybackPosition < 0 || currentPlaybackPosition >= notes.length) {
+      console.log('No playback position or out of range:', currentPlaybackPosition, 'of', notes.length);
+      return 0;
+    }
     
     const currentNote = notes[currentPlaybackPosition];
     const position = imageUrl ? getScaledPosition(currentNote) : {
@@ -200,6 +203,7 @@ export const InteractiveSheetMusic = ({
       height: currentNote.height * 2
     };
     
+    console.log('Playback bar position for note', currentPlaybackPosition, ':', position.x);
     return position.x;
   };
 

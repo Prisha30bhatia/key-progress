@@ -392,18 +392,23 @@ export const AssignmentViewer = () => {
   };
 
   const handleNoteClickForPlayback = (noteIndex: number) => {
+    console.log('Note clicked for playback, index:', noteIndex);
     setStartFromNoteIndex(noteIndex);
     
     // Stop current playback if running
     if (isPlaying) {
+      console.log('Stopping current playback');
       stopPlayback();
       setIsPlaying(false);
     }
     
     // Start playback from the selected note
     if (currentAudioSequence.length > 0) {
+      console.log('Starting playback from note index:', noteIndex, 'with', currentAudioSequence.length, 'total notes');
       playAudioSequence(currentAudioSequence);
       setIsPlaying(true);
+    } else {
+      console.log('No audio sequence available, cannot start playback');
     }
   };
 
@@ -624,47 +629,39 @@ export const AssignmentViewer = () => {
             </Card>
           </div>
 
-          {/* Sheet Music Viewer */}
+          {/* Interactive Sheet Music Viewer */}
           <div className="lg:col-span-3">
-            <Card className="h-[600px]">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Music className="h-5 w-5" />
-                  Sheet Music
-                  {allFiles.length > 1 && (
-                    <span className="text-sm font-normal text-muted-foreground">
-                      ({currentFileIndex + 1} of {allFiles.length})
-                    </span>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="h-full">
-                {getCurrentSheetMusic() ? (
-                  <div className="w-full h-full flex items-center justify-center bg-white rounded-lg overflow-hidden">
-                    <img
-                      src={getCurrentSheetMusic()!}
-                      alt="Sheet Music"
-                      className="max-w-full max-h-full object-contain"
-                      onError={(e) => {
-                        console.error('Error loading sheet music:', e);
-                        toast({
-                          title: "Error loading sheet music",
-                          description: "The sheet music file could not be loaded",
-                          variant: "destructive",
-                        });
-                      }}
-                    />
-                  </div>
-                ) : (
+            {getCurrentSheetMusic() ? (
+              <InteractiveSheetMusic 
+                assignmentId={assignment?.id || ''}
+                musicUpload={{
+                  id: allFiles[currentFileIndex]?.id || 'main',
+                  file_url: getCurrentSheetMusic()!,
+                  filename: allFiles[currentFileIndex]?.filename || 'Sheet Music',
+                  analysis_status: 'completed'
+                }}
+                isStudent={true}
+                currentPlaybackPosition={currentPlaybackPosition}
+                onNoteClickForPlayback={handleNoteClickForPlayback}
+              />
+            ) : (
+              <Card className="h-[600px]">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Music className="h-5 w-5" />
+                    Sheet Music
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="h-full">
                   <div className="w-full h-full flex items-center justify-center text-muted-foreground">
                     <div className="text-center">
                       <Music className="h-12 w-12 mx-auto mb-4 opacity-50" />
                       <p>No sheet music available for this assignment</p>
                     </div>
                   </div>
-                )}
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            )}
           </div>
         </div>
       </main>
