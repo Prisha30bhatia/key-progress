@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 import { 
   Music, 
   Play, 
@@ -71,16 +72,65 @@ export const InteractiveSheetMusic = ({
         setImageUrl(musicUpload.file_url);
       }
 
-      // Generate mock notes for demonstration
-      setNotes(generateMockNotes());
-
-      toast({
-        title: "Demo Mode",
-        description: "Interactive sheet music loaded with sample notes",
+      console.log('Starting actual sheet music analysis for:', musicUpload.file_url);
+      
+      // Actually analyze the teacher's uploaded sheet music
+      const { data: analysisData, error: analysisError } = await supabase.functions.invoke('analyze-sheet-music', {
+        body: { 
+          imageUrl: musicUpload.file_url,
+          assignmentId: assignmentId
+        }
       });
 
+      if (analysisError) {
+        console.error('Analysis error:', analysisError);
+        toast({
+          title: "Analysis Error",
+          description: "Could not analyze the teacher's sheet music. Using demo notes.",
+          variant: "destructive",
+        });
+        setNotes(generateMockNotes());
+      } else {
+        const detectedNotes = analysisData.detectedNotes || [];
+        console.log('Detected notes from teacher\'s sheet music:', detectedNotes);
+        
+        if (detectedNotes.length === 0) {
+          toast({
+            title: "No Notes Found",
+            description: "No notes detected in the teacher's sheet music. Using demo notes.",
+            variant: "destructive",
+          });
+          setNotes(generateMockNotes());
+        } else {
+          // Convert detected notes to our format
+          const formattedNotes = detectedNotes.map((note: any, index: number) => ({
+            id: `detected-note-${index}`,
+            note_name: note.note_name,
+            position_x: note.position_x,
+            position_y: note.position_y,
+            width: note.width || 25,
+            height: note.height || 20,
+            measure_number: note.measure_number || Math.floor(index / 4) + 1,
+            beat_position: note.beat_position || (index % 4) + 1,
+            duration: note.duration || 'quarter',
+            confidence_score: note.confidence_score || 0.95
+          }));
+          
+          setNotes(formattedNotes);
+          toast({
+            title: "Sheet Music Analyzed",
+            description: `Found ${formattedNotes.length} notes in the teacher's sheet music`,
+          });
+        }
+      }
+
     } catch (error: any) {
-      console.error('Error loading sheet music:', error);
+      console.error('Error analyzing teacher\'s sheet music:', error);
+      toast({
+        title: "Error",
+        description: "Failed to analyze the teacher's sheet music",
+        variant: "destructive",
+      });
       setNotes(generateMockNotes());
     } finally {
       setLoading(false);
