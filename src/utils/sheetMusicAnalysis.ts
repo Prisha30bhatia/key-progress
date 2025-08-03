@@ -77,21 +77,24 @@ async function detectNotesInImage(canvas: HTMLCanvasElement, width: number, heig
   const detectedNotes: DetectedNote[] = [];
   const staffLineHeight = height / 10; // Estimate staff height
   
-  // Scan for musical note shapes (oval note heads with optional stems)
-  for (let y = staffLineHeight; y < height - staffLineHeight; y += 8) {
-    for (let x = 50; x < width - 50; x += 12) {
+  console.log('Starting note detection scan on image', width, 'x', height);
+  
+  // Scan for musical note shapes - simplified approach
+  for (let y = staffLineHeight; y < height - staffLineHeight; y += 6) {
+    for (let x = 50; x < width - 50; x += 10) {
       const pixelIndex = (y * width + x) * 4;
       const brightness = (data[pixelIndex] + data[pixelIndex + 1] + data[pixelIndex + 2]) / 3;
       
       // Look for dark pixels (potential note heads)
-      if (brightness < 80) {
-        // Check if this looks like a musical note (oval head + optional stem)
-        if (isMusicalNote(data, x, y, width, height)) {
+      if (brightness < 100) {
+        // Check if this looks like a musical note with relaxed criteria
+        if (isSimpleNoteHead(data, x, y, width, height)) {
           const note = createNoteFromPosition(x, y, detectedNotes.length, width, height);
           detectedNotes.push(note);
+          console.log('Found note at', x, y, 'note:', note.note_name);
           
           // Skip nearby pixels to avoid duplicate detections
-          x += 20;
+          x += 15;
         }
       }
     }
@@ -99,6 +102,34 @@ async function detectNotesInImage(canvas: HTMLCanvasElement, width: number, heig
   
   console.log('Computer vision found', detectedNotes.length, 'musical notes');
   return detectedNotes;
+}
+
+function isSimpleNoteHead(data: Uint8ClampedArray, x: number, y: number, width: number, height: number): boolean {
+  // Simplified note detection - just look for dark oval-ish shapes
+  const radius = 8;
+  let darkPixels = 0;
+  let totalPixels = 0;
+  
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      if (distance <= radius) {
+        const checkX = x + dx;
+        const checkY = y + dy;
+        
+        if (checkX >= 0 && checkX < width && checkY >= 0 && checkY < height) {
+          const pixelIndex = (checkY * width + checkX) * 4;
+          const brightness = (data[pixelIndex] + data[pixelIndex + 1] + data[pixelIndex + 2]) / 3;
+          
+          if (brightness < 120) darkPixels++;
+          totalPixels++;
+        }
+      }
+    }
+  }
+  
+  // If more than 40% of the circular area is dark, it's likely a note head
+  return totalPixels > 0 && (darkPixels / totalPixels) > 0.4;
 }
 
 function isMusicalNote(data: Uint8ClampedArray, x: number, y: number, width: number, height: number): boolean {
