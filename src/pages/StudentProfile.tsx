@@ -683,22 +683,22 @@ export const StudentProfile = () => {
                     modifiers={{
                       lowPractice: (date) => {
                         const sessions = getSessionsForDate(date);
-                        const totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0);
+                        const totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0) / 60;
                         return sessions.length > 0 && totalMinutes < 10;
                       },
                       mediumPractice: (date) => {
                         const sessions = getSessionsForDate(date);
-                        const totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0);
+                        const totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0) / 60;
                         return sessions.length > 0 && totalMinutes >= 10 && totalMinutes <= 20;
                       },
                       highPractice: (date) => {
                         const sessions = getSessionsForDate(date);
-                        const totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0);
+                        const totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0) / 60;
                         return sessions.length > 0 && totalMinutes > 30;
                       },
                       hasSession: (date) => {
                         const sessions = getSessionsForDate(date);
-                        const totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0);
+                        const totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0) / 60;
                         return sessions.length > 0 && totalMinutes > 20 && totalMinutes <= 30;
                       }
                     }}
