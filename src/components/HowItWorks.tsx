@@ -1,6 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { UserPlus, Upload, Play, BarChart3, ArrowRight } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const steps = [
   {
@@ -30,6 +31,8 @@ const steps = [
 ];
 
 export const HowItWorks = () => {
+  const navigate = useNavigate();
+  
   return (
     <section id="how-it-works" className="py-20">
       <div className="container mx-auto px-4">
@@ -72,7 +75,7 @@ export const HowItWorks = () => {
         </div>
         
         <div className="text-center mt-12">
-          <Button variant="hero" size="lg">
+          <Button variant="hero" size="lg" onClick={() => navigate('/auth?mode=signup')}>
             Get Started Now
           </Button>
         </div>
