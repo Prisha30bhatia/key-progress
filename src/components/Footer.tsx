@@ -1,4 +1,5 @@
-import { Music, Mail, Phone, MapPin } from "lucide-react";
+import { Music, Mail, MapPin, MessageSquare } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export const Footer = () => {
   return (
@@ -42,10 +43,10 @@ export const Footer = () => {
                 <Mail className="h-5 w-5" />
                 <span>zanshinpractice@gmail.com</span>
               </div>
-              <div className="flex items-center gap-3">
-                <Phone className="h-5 w-5" />
-                <span>+1 (555) 123-4567</span>
-              </div>
+              <Link to="/contact" className="flex items-center gap-3 hover:text-white transition-colors">
+                <MessageSquare className="h-5 w-5" />
+                <span>Contact Us</span>
+              </Link>
               <div className="flex items-center gap-3">
                 <MapPin className="h-5 w-5" />
                 <span>Dallas, Texas</span>
