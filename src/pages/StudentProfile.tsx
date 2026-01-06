@@ -885,6 +885,7 @@ export const StudentProfile = () => {
                       },
                       hasLesson: {
                         border: '2px solid hsl(221 83% 53%)',
+                        borderRadius: '50%',
                         fontWeight: 'bold'
                       }
                     }}
@@ -904,7 +905,7 @@ export const StudentProfile = () => {
                       <span className="text-muted-foreground">&gt; 30 min</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 rounded border-2" style={{ borderColor: 'hsl(221 83% 53%)' }} />
+                      <div className="w-4 h-4 rounded-full border-2" style={{ borderColor: 'hsl(221 83% 53%)' }} />
                       <span className="text-muted-foreground">Scheduled Lesson</span>
                     </div>
                   </div>
