@@ -40,7 +40,7 @@ export const Footer = () => {
             <div className="space-y-3 text-white/80">
               <div className="flex items-center gap-3">
                 <Mail className="h-5 w-5" />
-                <span>hello@zenshinpractice.com</span>
+                <span>zanshinpractice@gmail.com</span>
               </div>
               <div className="flex items-center gap-3">
                 <Phone className="h-5 w-5" />
