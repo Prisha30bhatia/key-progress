@@ -16,7 +16,7 @@ export const Navigation = () => {
         </div>
         
         <div className="hidden md:flex items-center gap-8">
-          <a href="#features" className="text-foreground hover:text-music-primary transition-colors">
+          <a href="/for-teachers" className="text-foreground hover:text-music-primary transition-colors">
             Features
           </a>
           <a href="#how-it-works" className="text-foreground hover:text-music-primary transition-colors">

@@ -17,6 +17,7 @@ import { ClassView } from "./pages/ClassView";
 import { AssignmentViewer } from "./pages/AssignmentViewer";
 import { Messages } from "./pages/Messages";
 import Pricing from "./pages/Pricing";
+import ForTeachers from "./pages/ForTeachers";
 
 const queryClient = new QueryClient();
 
@@ -40,6 +41,7 @@ const App = () => (
           <Route path="/assignment/:assignmentId" element={<AssignmentViewer />} />
           <Route path="/messages/:classId/:userId" element={<Messages />} />
           <Route path="/pricing" element={<Pricing />} />
+          <Route path="/for-teachers" element={<ForTeachers />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
