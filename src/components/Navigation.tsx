@@ -22,7 +22,7 @@ export const Navigation = () => {
           <a href="#how-it-works" className="text-foreground hover:text-music-primary transition-colors">
             How it Works
           </a>
-          <a href="#pricing" className="text-foreground hover:text-music-primary transition-colors">
+          <a href="/pricing" className="text-foreground hover:text-music-primary transition-colors">
             Pricing
           </a>
         </div>
