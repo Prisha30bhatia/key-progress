@@ -20,7 +20,7 @@ export const Footer = () => {
             <ul className="space-y-2 text-white/80">
               <li><a href="/for-teachers" className="hover:text-white transition-colors">For Teachers</a></li>
               <li><a href="/for-students" className="hover:text-white transition-colors">For Students</a></li>
-              <li><a href="/#features" className="hover:text-white transition-colors">Features</a></li>
+              <li><a href="/features" className="hover:text-white transition-colors">Features</a></li>
               <li><a href="/pricing" className="hover:text-white transition-colors">Pricing</a></li>
             </ul>
           </div>
