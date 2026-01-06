@@ -7,7 +7,7 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "13.0.4"
@@ -264,18 +264,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      generate_class_code: {
-        Args: Record<PropertyKey, never>
-        Returns: string
-      }
-      is_student_in_class: {
-        Args: { class_id: string }
-        Returns: boolean
-      }
-      is_teacher_of_class: {
-        Args: { class_id: string }
-        Returns: boolean
-      }
+      generate_class_code: { Args: never; Returns: string }
+      is_student_in_class: { Args: { class_id: string }; Returns: boolean }
+      is_teacher_of_class: { Args: { class_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
