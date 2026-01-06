@@ -7,7 +7,8 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Music } from "lucide-react";
+import { Music, ArrowLeft } from "lucide-react";
+import { Link } from "react-router-dom";
 
 export const Auth = () => {
   const [searchParams] = useSearchParams();
@@ -129,7 +130,14 @@ export const Auth = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-secondary/30 to-background flex items-center justify-center p-4">
-      <Card className="w-full max-w-md">
+      <div className="w-full max-w-md space-y-4">
+        <Link to="/">
+          <Button variant="ghost" className="gap-2">
+            <ArrowLeft className="h-4 w-4" />
+            Back to Home
+          </Button>
+        </Link>
+        <Card>
         <CardHeader className="text-center space-y-4">
           <div className="flex items-center justify-center gap-2">
             <Music className="h-8 w-8 text-music-primary" />
@@ -211,7 +219,8 @@ export const Auth = () => {
             </button>
           </div>
         </CardContent>
-      </Card>
+        </Card>
+      </div>
     </div>
   );
 };
