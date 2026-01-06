@@ -681,15 +681,61 @@ export const StudentProfile = () => {
                     onSelect={(date) => date && setSelectedDate(date)}
                     className="rounded-md border"
                     modifiers={{
-                      hasSession: (date) => getSessionsForDate(date).length > 0
+                      lowPractice: (date) => {
+                        const sessions = getSessionsForDate(date);
+                        const totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0);
+                        return sessions.length > 0 && totalMinutes < 10;
+                      },
+                      mediumPractice: (date) => {
+                        const sessions = getSessionsForDate(date);
+                        const totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0);
+                        return sessions.length > 0 && totalMinutes >= 10 && totalMinutes <= 20;
+                      },
+                      highPractice: (date) => {
+                        const sessions = getSessionsForDate(date);
+                        const totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0);
+                        return sessions.length > 0 && totalMinutes > 30;
+                      },
+                      hasSession: (date) => {
+                        const sessions = getSessionsForDate(date);
+                        const totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0);
+                        return sessions.length > 0 && totalMinutes > 20 && totalMinutes <= 30;
+                      }
                     }}
                     modifiersStyles={{
+                      lowPractice: { 
+                        backgroundColor: 'hsl(0 84% 60%)', 
+                        color: 'white' 
+                      },
+                      mediumPractice: { 
+                        backgroundColor: 'hsl(45 93% 47%)', 
+                        color: 'white' 
+                      },
+                      highPractice: { 
+                        backgroundColor: 'hsl(142 71% 45%)', 
+                        color: 'white' 
+                      },
                       hasSession: { 
                         backgroundColor: 'hsl(var(--music-primary))', 
                         color: 'hsl(var(--background))' 
                       }
                     }}
                   />
+                  {/* Practice Duration Legend */}
+                  <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
+                    <div className="flex items-center gap-2">
+                      <div className="w-4 h-4 rounded" style={{ backgroundColor: 'hsl(0 84% 60%)' }} />
+                      <span className="text-muted-foreground">&lt; 10 min</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-4 h-4 rounded" style={{ backgroundColor: 'hsl(45 93% 47%)' }} />
+                      <span className="text-muted-foreground">10-20 min</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-4 h-4 rounded" style={{ backgroundColor: 'hsl(142 71% 45%)' }} />
+                      <span className="text-muted-foreground">&gt; 30 min</span>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
 
