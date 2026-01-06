@@ -77,6 +77,14 @@ interface AssignmentFile {
   uploaded_by: string;
 }
 
+interface Lesson {
+  id: string;
+  title: string;
+  description: string | null;
+  scheduled_at: string;
+  duration_minutes: number | null;
+}
+
 interface ClassInfo {
   id: string;
   class_name: string;
@@ -90,9 +98,11 @@ export const StudentProfile = () => {
   const [practiceSessions, setPracticeSessions] = useState<PracticeSession[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [assignmentFiles, setAssignmentFiles] = useState<AssignmentFile[]>([]);
+  const [lessons, setLessons] = useState<Lesson[]>([]);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [loading, setLoading] = useState(true);
   const [showAssignmentDialog, setShowAssignmentDialog] = useState(false);
+  const [showLessonDialog, setShowLessonDialog] = useState(false);
   const [editingAssignment, setEditingAssignment] = useState<string | null>(null);
   const [editData, setEditData] = useState<Assignment | null>(null);
   const [updating, setUpdating] = useState(false);
@@ -104,6 +114,13 @@ export const StudentProfile = () => {
     notes: '',
     difficulty_level: '',
     due_date: ''
+  });
+  const [newLesson, setNewLesson] = useState({
+    title: '',
+    description: '',
+    scheduled_date: '',
+    scheduled_time: '',
+    duration_minutes: '30'
   });
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -183,6 +200,17 @@ export const StudentProfile = () => {
       } else {
         setAssignmentFiles([]);
       }
+
+      // Load lessons for this student
+      const { data: lessonsData, error: lessonsError } = await supabase
+        .from('lessons')
+        .select('*')
+        .eq('class_id', classId)
+        .or(`student_id.eq.${studentId},student_id.is.null`)
+        .order('scheduled_at', { ascending: true });
+
+      if (lessonsError) throw lessonsError;
+      setLessons(lessonsData || []);
 
     } catch (error: any) {
       toast({
@@ -536,6 +564,67 @@ export const StudentProfile = () => {
     });
   };
 
+  const getLessonsForDate = (date: Date) => {
+    return lessons.filter(lesson => {
+      const lessonDate = new Date(lesson.scheduled_at);
+      return lessonDate.toDateString() === date.toDateString();
+    });
+  };
+
+  const handleCreateLesson = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      if (!newLesson.title || !newLesson.scheduled_date || !newLesson.scheduled_time) {
+        toast({
+          title: "Error",
+          description: "Please fill in all required fields",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const scheduledAt = new Date(`${newLesson.scheduled_date}T${newLesson.scheduled_time}`);
+
+      const { error } = await supabase
+        .from('lessons')
+        .insert({
+          title: newLesson.title,
+          description: newLesson.description || null,
+          scheduled_at: scheduledAt.toISOString(),
+          duration_minutes: parseInt(newLesson.duration_minutes) || 30,
+          class_id: classId,
+          teacher_id: user.id,
+          student_id: studentId
+        });
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "Lesson scheduled successfully",
+      });
+
+      setShowLessonDialog(false);
+      setNewLesson({
+        title: '',
+        description: '',
+        scheduled_date: '',
+        scheduled_time: '',
+        duration_minutes: '30'
+      });
+
+      loadStudentData();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
   const formatDuration = (seconds: number | null) => {
     if (!seconds) return "N/A";
     const minutes = Math.floor(seconds / 60);
@@ -668,11 +757,85 @@ export const StudentProfile = () => {
           <TabsContent value="calendar" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card>
-                <CardHeader>
+                <CardHeader className="flex flex-row items-center justify-between">
                   <CardTitle className="flex items-center gap-2">
                     <CalendarIcon className="h-5 w-5" />
                     Practice Calendar
                   </CardTitle>
+                  <Dialog open={showLessonDialog} onOpenChange={setShowLessonDialog}>
+                    <DialogTrigger asChild>
+                      <Button size="sm" className="gap-2">
+                        <Plus className="h-4 w-4" />
+                        Schedule Lesson
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[425px]">
+                      <DialogHeader>
+                        <DialogTitle>Schedule a Lesson</DialogTitle>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <div>
+                          <Label htmlFor="lesson-title">Title *</Label>
+                          <Input
+                            id="lesson-title"
+                            value={newLesson.title}
+                            onChange={(e) => setNewLesson({ ...newLesson, title: e.target.value })}
+                            placeholder="e.g., Piano Lesson"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor="lesson-description">Description</Label>
+                          <Textarea
+                            id="lesson-description"
+                            value={newLesson.description}
+                            onChange={(e) => setNewLesson({ ...newLesson, description: e.target.value })}
+                            placeholder="What will be covered in this lesson?"
+                          />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <Label htmlFor="lesson-date">Date *</Label>
+                            <Input
+                              id="lesson-date"
+                              type="date"
+                              value={newLesson.scheduled_date}
+                              onChange={(e) => setNewLesson({ ...newLesson, scheduled_date: e.target.value })}
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="lesson-time">Time *</Label>
+                            <Input
+                              id="lesson-time"
+                              type="time"
+                              value={newLesson.scheduled_time}
+                              onChange={(e) => setNewLesson({ ...newLesson, scheduled_time: e.target.value })}
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <Label htmlFor="lesson-duration">Duration (minutes)</Label>
+                          <Select
+                            value={newLesson.duration_minutes}
+                            onValueChange={(value) => setNewLesson({ ...newLesson, duration_minutes: value })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="15">15 minutes</SelectItem>
+                              <SelectItem value="30">30 minutes</SelectItem>
+                              <SelectItem value="45">45 minutes</SelectItem>
+                              <SelectItem value="60">60 minutes</SelectItem>
+                              <SelectItem value="90">90 minutes</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <Button onClick={handleCreateLesson} className="w-full">
+                          Schedule Lesson
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
                 </CardHeader>
                 <CardContent>
                   <Calendar
@@ -700,7 +863,8 @@ export const StudentProfile = () => {
                         const sessions = getSessionsForDate(date);
                         const totalMinutes = sessions.reduce((sum, s) => sum + (s.duration || 0), 0) / 60;
                         return sessions.length > 0 && totalMinutes > 20 && totalMinutes <= 30;
-                      }
+                      },
+                      hasLesson: (date) => getLessonsForDate(date).length > 0
                     }}
                     modifiersStyles={{
                       lowPractice: { 
@@ -718,6 +882,10 @@ export const StudentProfile = () => {
                       hasSession: { 
                         backgroundColor: 'hsl(var(--music-primary))', 
                         color: 'hsl(var(--background))' 
+                      },
+                      hasLesson: {
+                        border: '2px solid hsl(221 83% 53%)',
+                        fontWeight: 'bold'
                       }
                     }}
                   />
@@ -735,6 +903,10 @@ export const StudentProfile = () => {
                       <div className="w-4 h-4 rounded" style={{ backgroundColor: 'hsl(142 71% 45%)' }} />
                       <span className="text-muted-foreground">&gt; 30 min</span>
                     </div>
+                    <div className="flex items-center gap-2">
+                      <div className="w-4 h-4 rounded border-2" style={{ borderColor: 'hsl(221 83% 53%)' }} />
+                      <span className="text-muted-foreground">Scheduled Lesson</span>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -742,38 +914,71 @@ export const StudentProfile = () => {
               <Card>
                 <CardHeader>
                   <CardTitle>
-                    Sessions on {format(selectedDate, 'PPP')}
+                    {format(selectedDate, 'PPP')}
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
-                  {selectedDateSessions.length === 0 ? (
-                    <p className="text-muted-foreground">No practice sessions on this date.</p>
-                  ) : (
-                    <div className="space-y-3">
-                      {selectedDateSessions.map((session) => (
-                        <div key={session.id} className="border rounded-lg p-3">
-                          <div className="flex items-start justify-between">
-                            <div>
-                              <h4 className="font-medium">{session.title}</h4>
-                              {session.description && (
-                                <p className="text-sm text-muted-foreground mt-1">
-                                  {session.description}
+                <CardContent className="space-y-4">
+                  {/* Scheduled Lessons */}
+                  {getLessonsForDate(selectedDate).length > 0 && (
+                    <div>
+                      <h4 className="font-medium text-sm text-muted-foreground mb-2">Scheduled Lessons</h4>
+                      <div className="space-y-2">
+                        {getLessonsForDate(selectedDate).map((lesson) => (
+                          <div key={lesson.id} className="border rounded-lg p-3 bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+                            <div className="flex items-start justify-between">
+                              <div>
+                                <h4 className="font-medium">{lesson.title}</h4>
+                                <p className="text-sm text-muted-foreground">
+                                  {format(new Date(lesson.scheduled_at), 'h:mm a')} • {lesson.duration_minutes} min
                                 </p>
-                              )}
+                                {lesson.description && (
+                                  <p className="text-sm text-muted-foreground mt-1">
+                                    {lesson.description}
+                                  </p>
+                                )}
+                              </div>
+                              <Badge variant="outline" className="border-blue-500 text-blue-600">
+                                Lesson
+                              </Badge>
                             </div>
-                            <Badge variant="secondary">
-                              {formatDuration(session.duration)}
-                            </Badge>
                           </div>
-                          {session.feedback && (
-                            <div className="mt-2 p-2 bg-secondary rounded text-sm">
-                              <strong>Teacher Feedback:</strong> {session.feedback}
-                            </div>
-                          )}
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   )}
+
+                  {/* Practice Sessions */}
+                  <div>
+                    <h4 className="font-medium text-sm text-muted-foreground mb-2">Practice Sessions</h4>
+                    {selectedDateSessions.length === 0 ? (
+                      <p className="text-muted-foreground text-sm">No practice sessions on this date.</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {selectedDateSessions.map((session) => (
+                          <div key={session.id} className="border rounded-lg p-3">
+                            <div className="flex items-start justify-between">
+                              <div>
+                                <h4 className="font-medium">{session.title}</h4>
+                                {session.description && (
+                                  <p className="text-sm text-muted-foreground mt-1">
+                                    {session.description}
+                                  </p>
+                                )}
+                              </div>
+                              <Badge variant="secondary">
+                                {formatDuration(session.duration)}
+                              </Badge>
+                            </div>
+                            {session.feedback && (
+                              <div className="mt-2 p-2 bg-secondary rounded text-sm">
+                                <strong>Teacher Feedback:</strong> {session.feedback}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </div>
