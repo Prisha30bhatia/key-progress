@@ -48,7 +48,7 @@ export const Footer = () => {
               </div>
               <div className="flex items-center gap-3">
                 <MapPin className="h-5 w-5" />
-                <span>San Francisco, CA</span>
+                <span>Dallas, Texas</span>
               </div>
             </div>
           </div>
