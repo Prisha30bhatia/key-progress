@@ -8,12 +8,12 @@ export const Navigation = () => {
   return (
     <nav className="fixed top-0 w-full bg-white/95 backdrop-blur-sm border-b border-border z-50">
       <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
+        <a href="/" className="flex items-center gap-2 cursor-pointer">
           <Music className="h-8 w-8 text-music-primary" />
           <h1 className="text-2xl font-bold bg-gradient-to-r from-music-primary to-music-secondary bg-clip-text text-transparent">
             Zenshin Practice
           </h1>
-        </div>
+        </a>
         
         <div className="hidden md:flex items-center gap-8">
           <a href="/for-teachers" className="text-foreground hover:text-music-primary transition-colors">
