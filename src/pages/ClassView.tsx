@@ -90,12 +90,16 @@ export const ClassView = () => {
 
       setClassData(classData);
 
-      // Get teacher profile
+      // Get teacher profile - try to fetch it
+      // Students can see teacher profiles via RLS policy
+      // Teachers can see their own profile via their own RLS policy
       const { data: teacherData, error: teacherError } = await supabase
         .from('profiles')
         .select('full_name, email')
         .eq('user_id', classData.teacher_id)
         .maybeSingle();
+
+      console.log('Teacher profile query result:', { teacherData, teacherError, teacherId: classData.teacher_id });
 
       // Set teacher profile or fallback
       setTeacherProfile(teacherData || {
