@@ -2,12 +2,12 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, useParams } from "react-router-dom";
-import { Music, Upload, ArrowLeft, User, Play, Clock, FileAudio, BookOpen, CheckCircle, MessageCircle } from "lucide-react";
+import { Music, ArrowLeft, User, Play, Clock, FileAudio, BookOpen, CheckCircle, MessageCircle, CalendarIcon } from "lucide-react";
+import { format, isSameDay } from "date-fns";
 
 interface Class {
   id: string;
@@ -43,15 +43,21 @@ interface Assignment {
   notes: string;
 }
 
+interface Lesson {
+  id: string;
+  title: string;
+  scheduled_at: string;
+  duration_minutes: number | null;
+}
+
 export const ClassView = () => {
   const { classId } = useParams();
   const [classData, setClassData] = useState<Class | null>(null);
   const [teacherProfile, setTeacherProfile] = useState<TeacherProfile | null>(null);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [practiceSessions, setPracticeSessions] = useState<PracticeSession[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -61,6 +67,7 @@ export const ClassView = () => {
       loadClassData();
       loadAssignments();
       loadPracticeSessions();
+      loadLessons();
     }
   }, [classId]);
 
@@ -157,10 +164,14 @@ export const ClassView = () => {
 
   const loadPracticeSessions = async () => {
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
       const { data, error } = await supabase
         .from('practice_sessions')
         .select('*')
         .eq('class_id', classId)
+        .eq('student_id', user.id)
         .order('uploaded_at', { ascending: false });
 
       if (error) throw error;
@@ -175,70 +186,46 @@ export const ClassView = () => {
     }
   };
 
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file || !classId) return;
-
-    if (!title.trim()) {
-      toast({
-        title: "Title required",
-        description: "Please enter a title for your practice session",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setUploading(true);
-
+  const loadLessons = async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      if (!user) return;
 
-      // Upload file to storage
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
-      
-      const { error: uploadError } = await supabase.storage
-        .from('practice-recordings')
-        .upload(fileName, file);
+      const { data, error } = await supabase
+        .from('lessons')
+        .select('*')
+        .eq('class_id', classId)
+        .or(`student_id.eq.${user.id},student_id.is.null`)
+        .order('scheduled_at', { ascending: true });
 
-      if (uploadError) throw uploadError;
+      if (error) throw error;
 
-      // Save practice session record
-      const { error: insertError } = await supabase
-        .from('practice_sessions')
-        .insert({
-          student_id: user.id,
-          class_id: classId,
-          title: title.trim(),
-          description: description.trim(),
-          file_url: fileName,
-          file_name: file.name,
-          file_size: file.size,
-        });
-
-      if (insertError) throw insertError;
-
-      toast({
-        title: "Upload successful",
-        description: "Your practice session has been uploaded",
-      });
-
-      // Reset form and reload sessions
-      setTitle("");
-      setDescription("");
-      event.target.value = "";
-      loadPracticeSessions();
+      setLessons(data || []);
     } catch (error: any) {
       toast({
-        title: "Upload failed",
+        title: "Error loading lessons",
         description: error.message,
         variant: "destructive",
       });
-    } finally {
-      setUploading(false);
     }
   };
+
+  // Get dates that have lessons or practice sessions
+  const getDatesWithEvents = () => {
+    const lessonDates = lessons.map(l => new Date(l.scheduled_at));
+    const practiceDates = practiceSessions.map(p => new Date(p.uploaded_at));
+    return { lessonDates, practiceDates };
+  };
+
+  const { lessonDates, practiceDates } = getDatesWithEvents();
+
+  // Get events for the selected date
+  const selectedDateLessons = lessons.filter(l => 
+    isSameDay(new Date(l.scheduled_at), selectedDate)
+  );
+  const selectedDatePractice = practiceSessions.filter(p => 
+    isSameDay(new Date(p.uploaded_at), selectedDate)
+  );
 
   if (loading) {
     return (
@@ -334,45 +321,113 @@ export const ClassView = () => {
             </Card>
           </div>
 
-          {/* Upload and Sessions */}
+          {/* Calendar Section */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Upload Section */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Upload className="h-5 w-5" />
-                  Upload Practice Session
+                  <CalendarIcon className="h-5 w-5" />
+                  Practice & Lessons Calendar
                 </CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <label className="text-sm font-medium">Title</label>
-                  <Input
-                    placeholder="Enter practice session title"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                  />
+              <CardContent>
+                <div className="grid md:grid-cols-2 gap-6">
+                  {/* Calendar */}
+                  <div className="flex justify-center">
+                    <Calendar
+                      mode="single"
+                      selected={selectedDate}
+                      onSelect={(date) => date && setSelectedDate(date)}
+                      className="rounded-md border"
+                      modifiers={{
+                        hasLesson: lessonDates,
+                        hasPractice: practiceDates
+                      }}
+                      modifiersStyles={{
+                        hasLesson: {
+                          position: 'relative'
+                        },
+                        hasPractice: {
+                          position: 'relative'
+                        }
+                      }}
+                      components={{
+                        DayContent: ({ date }) => {
+                          const hasLesson = lessonDates.some(d => isSameDay(d, date));
+                          const hasPractice = practiceDates.some(d => isSameDay(d, date));
+                          return (
+                            <div className="relative w-full h-full flex items-center justify-center">
+                              {date.getDate()}
+                              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 flex gap-0.5">
+                                {hasLesson && (
+                                  <div className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                                )}
+                                {hasPractice && (
+                                  <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                                )}
+                              </div>
+                            </div>
+                          );
+                        }
+                      }}
+                    />
+                  </div>
+
+                  {/* Selected Date Events */}
+                  <div className="space-y-4">
+                    <h4 className="font-medium text-sm text-muted-foreground">
+                      {format(selectedDate, 'MMMM d, yyyy')}
+                    </h4>
+                    
+                    {selectedDateLessons.length === 0 && selectedDatePractice.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">No events on this day</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {selectedDateLessons.map(lesson => (
+                          <div key={lesson.id} className="p-3 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
+                            <div className="flex items-center gap-2">
+                              <CalendarIcon className="h-4 w-4 text-blue-600" />
+                              <span className="font-medium text-sm">{lesson.title}</span>
+                            </div>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {format(new Date(lesson.scheduled_at), 'h:mm a')}
+                              {lesson.duration_minutes && ` • ${lesson.duration_minutes} min`}
+                            </p>
+                          </div>
+                        ))}
+                        {selectedDatePractice.map(session => (
+                          <div key={session.id} className="p-3 bg-green-50 dark:bg-green-950 rounded-lg border border-green-200 dark:border-green-800">
+                            <div className="flex items-center gap-2">
+                              <FileAudio className="h-4 w-4 text-green-600" />
+                              <span className="font-medium text-sm">{session.title}</span>
+                            </div>
+                            {session.description && (
+                              <p className="text-xs text-muted-foreground mt-1">{session.description}</p>
+                            )}
+                            {session.feedback && (
+                              <div className="mt-2 p-2 bg-muted rounded text-xs">
+                                <span className="font-medium">Feedback: </span>
+                                {session.feedback}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Legend */}
+                    <div className="pt-4 border-t flex gap-4 text-xs">
+                      <div className="flex items-center gap-1">
+                        <div className="w-2 h-2 rounded-full bg-blue-500" />
+                        <span>Lesson</span>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <div className="w-2 h-2 rounded-full bg-green-500" />
+                        <span>Practice</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <label className="text-sm font-medium">Description (optional)</label>
-                  <Textarea
-                    placeholder="Add notes about your practice session"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium">Audio/Video File</label>
-                  <Input
-                    type="file"
-                    accept="audio/*,video/*"
-                    onChange={handleFileUpload}
-                    disabled={uploading}
-                  />
-                </div>
-                {uploading && (
-                  <p className="text-sm text-muted-foreground">Uploading...</p>
-                )}
               </CardContent>
             </Card>
 
