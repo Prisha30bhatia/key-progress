@@ -275,13 +275,13 @@ export const AssignmentViewer = () => {
                   Sheet Music
                 </CardTitle>
               </CardHeader>
-              <CardContent className="h-full pb-8">
+              <CardContent className="h-[calc(100%-80px)] overflow-auto">
                 {getCurrentSheetMusic() ? (
-                  <div className="w-full h-full flex items-center justify-center">
+                  <div className="w-full min-h-full">
                     <img 
                       src={getCurrentSheetMusic()!} 
                       alt="Sheet Music"
-                      className="max-w-full max-h-full object-contain"
+                      className="w-full h-auto"
                     />
                   </div>
                 ) : (
