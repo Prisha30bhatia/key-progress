@@ -519,55 +519,6 @@ export const ClassView = () => {
               </CardContent>
             </Card>
 
-            {/* Practice Sessions */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Your Practice Sessions</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {practiceSessions.length === 0 ? (
-                  <div className="text-center py-8">
-                    <FileAudio className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                    <p className="text-muted-foreground">No practice sessions uploaded yet</p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {practiceSessions.map((session) => (
-                      <Card key={session.id} className="border-l-4 border-l-music-primary">
-                        <CardContent className="p-4">
-                          <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                              <h3 className="font-semibold">{session.title}</h3>
-                              {session.description && (
-                                <p className="text-sm text-muted-foreground mt-1">
-                                  {session.description}
-                                </p>
-                              )}
-                              <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
-                                <span className="flex items-center gap-1">
-                                  <Clock className="h-3 w-3" />
-                                  {new Date(session.uploaded_at).toLocaleDateString()}
-                                </span>
-                                <span>{session.file_name}</span>
-                              </div>
-                              {session.feedback && (
-                                <div className="mt-3 p-3 bg-muted rounded-lg">
-                                  <p className="text-sm font-medium text-music-primary">Teacher Feedback:</p>
-                                  <p className="text-sm mt-1">{session.feedback}</p>
-                                </div>
-                              )}
-                            </div>
-                            <Button size="sm" variant="outline" className="ml-4">
-                              <Play className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
           </div>
         </div>
       </main>
