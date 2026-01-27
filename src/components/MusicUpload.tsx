@@ -13,7 +13,8 @@ import {
   CheckCircle,
   XCircle,
   Loader2,
-  Eye
+  Eye,
+  Mic
 } from "lucide-react";
 
 interface MusicUpload {
@@ -173,10 +174,16 @@ export const MusicUpload = ({
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Upload className="h-5 w-5" />
-            Upload Music Files
-          </CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Upload className="h-5 w-5" />
+              Upload Music Files
+            </CardTitle>
+            <Button variant="outline" className="gap-2">
+              <Mic className="h-4 w-4" />
+              Record Practice
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
           <div
