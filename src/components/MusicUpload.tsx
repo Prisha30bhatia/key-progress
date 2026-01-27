@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { 
   Upload, 
   Music, 
@@ -15,7 +16,10 @@ import {
   Loader2,
   Eye,
   Mic,
-  Square
+  Square,
+  Play,
+  RotateCcw,
+  Send
 } from "lucide-react";
 
 interface MusicUpload {
@@ -52,8 +56,11 @@ export const MusicUpload = ({
   const [countdown, setCountdown] = useState<number | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
+  const [pendingRecording, setPendingRecording] = useState<{ blob: Blob; duration: number } | null>(null);
+  const [showApprovalDialog, setShowApprovalDialog] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
+  const audioPreviewRef = useRef<HTMLAudioElement | null>(null);
   const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Cleanup on unmount
@@ -109,7 +116,9 @@ export const MusicUpload = ({
     
     mediaRecorder.onstop = () => {
       const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-      handleRecordedAudio(audioBlob);
+      // Store pending recording for approval instead of immediate upload
+      setPendingRecording({ blob: audioBlob, duration: recordingTime });
+      setShowApprovalDialog(true);
       stream.getTracks().forEach(track => track.stop());
     };
     
@@ -134,7 +143,9 @@ export const MusicUpload = ({
     setIsRecording(false);
   };
 
-  const handleRecordedAudio = (audioBlob: Blob) => {
+  const approveRecording = () => {
+    if (!pendingRecording) return;
+    
     const timestamp = Date.now();
     const filename = `practice-recording-${new Date().toISOString().slice(0, 10)}.webm`;
     
@@ -142,22 +153,45 @@ export const MusicUpload = ({
       id: `recording-${timestamp}`,
       file_type: 'audio',
       filename: filename,
-      file_size: audioBlob.size,
+      file_size: pendingRecording.blob.size,
       upload_type: userRole,
       analysis_status: 'completed',
       created_at: new Date().toISOString(),
-      file_url: URL.createObjectURL(audioBlob)
+      file_url: URL.createObjectURL(pendingRecording.blob)
     };
     
     setUploads(prev => [mockUpload, ...prev]);
     
     toast({
-      title: "Recording saved",
-      description: `Practice recording (${formatTime(recordingTime)}) saved successfully`,
+      title: "Recording submitted",
+      description: `Practice recording (${formatTime(pendingRecording.duration)}) sent to teacher`,
     });
     
+    setPendingRecording(null);
+    setShowApprovalDialog(false);
     setRecordingTime(0);
     onUploadComplete?.();
+  };
+
+  const discardRecording = () => {
+    if (pendingRecording?.blob) {
+      URL.revokeObjectURL(URL.createObjectURL(pendingRecording.blob));
+    }
+    setPendingRecording(null);
+    setShowApprovalDialog(false);
+    setRecordingTime(0);
+    toast({
+      title: "Recording discarded",
+      description: "You can try recording again",
+    });
+  };
+
+  const retryRecording = () => {
+    discardRecording();
+    // Small delay before starting new recording
+    setTimeout(() => {
+      startCountdown();
+    }, 100);
   };
 
   const formatTime = (seconds: number) => {
@@ -302,6 +336,73 @@ export const MusicUpload = ({
           </div>
         </div>
       )}
+
+      {/* Recording Approval Dialog */}
+      <Dialog open={showApprovalDialog} onOpenChange={setShowApprovalDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Mic className="h-5 w-5 text-music-primary" />
+              Review Your Recording
+            </DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <p className="text-sm text-muted-foreground">
+              Listen to your recording before submitting it to your teacher.
+            </p>
+            
+            {pendingRecording && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <FileAudio className="h-4 w-4 text-music-primary" />
+                    <span className="text-sm font-medium">
+                      Duration: {formatTime(pendingRecording.duration)}
+                    </span>
+                  </div>
+                  <Badge variant="outline">
+                    {(pendingRecording.blob.size / 1024 / 1024).toFixed(2)} MB
+                  </Badge>
+                </div>
+                
+                <audio 
+                  ref={audioPreviewRef}
+                  src={URL.createObjectURL(pendingRecording.blob)} 
+                  controls 
+                  className="w-full"
+                />
+              </div>
+            )}
+          </div>
+          
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button 
+              variant="outline" 
+              onClick={discardRecording}
+              className="gap-2"
+            >
+              <XCircle className="h-4 w-4" />
+              Discard
+            </Button>
+            <Button 
+              variant="secondary" 
+              onClick={retryRecording}
+              className="gap-2"
+            >
+              <RotateCcw className="h-4 w-4" />
+              Record Again
+            </Button>
+            <Button 
+              onClick={approveRecording}
+              className="gap-2"
+            >
+              <Send className="h-4 w-4" />
+              Submit to Teacher
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Card>
         <CardHeader>
