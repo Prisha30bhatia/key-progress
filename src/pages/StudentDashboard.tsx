@@ -135,7 +135,7 @@ export const StudentDashboard = () => {
                 <CardContent className="p-6 text-center">
                   <Upload className="h-8 w-8 text-music-accent mx-auto mb-2" />
                   <div className="text-2xl font-bold">0</div>
-                  <div className="text-sm text-muted-foreground">Recordings Uploaded</div>
+                  <div className="text-sm text-muted-foreground">Minutes Practiced This Week</div>
                 </CardContent>
               </Card>
               <Card>
