@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { useDropzone } from "react-dropzone";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +14,8 @@ import {
   XCircle,
   Loader2,
   Eye,
-  Mic
+  Mic,
+  Square
 } from "lucide-react";
 
 interface MusicUpload {
@@ -46,6 +47,124 @@ export const MusicUpload = ({
   const [uploads, setUploads] = useState<MusicUpload[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  
+  // Recording state
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordingTime, setRecordingTime] = useState(0);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current);
+      }
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+        mediaRecorderRef.current.stop();
+      }
+    };
+  }, []);
+
+  const startCountdown = async () => {
+    try {
+      // Request microphone permission first
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      
+      // Start countdown
+      setCountdown(3);
+      
+      const countdownInterval = setInterval(() => {
+        setCountdown(prev => {
+          if (prev === null) return null;
+          if (prev <= 1) {
+            clearInterval(countdownInterval);
+            startRecording(stream);
+            return null;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    } catch (error) {
+      toast({
+        title: "Microphone access denied",
+        description: "Please allow microphone access to record practice sessions",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const startRecording = (stream: MediaStream) => {
+    audioChunksRef.current = [];
+    const mediaRecorder = new MediaRecorder(stream);
+    mediaRecorderRef.current = mediaRecorder;
+    
+    mediaRecorder.ondataavailable = (event) => {
+      if (event.data.size > 0) {
+        audioChunksRef.current.push(event.data);
+      }
+    };
+    
+    mediaRecorder.onstop = () => {
+      const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+      handleRecordedAudio(audioBlob);
+      stream.getTracks().forEach(track => track.stop());
+    };
+    
+    mediaRecorder.start();
+    setIsRecording(true);
+    setRecordingTime(0);
+    
+    // Start timer
+    recordingTimerRef.current = setInterval(() => {
+      setRecordingTime(prev => prev + 1);
+    }, 1000);
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      mediaRecorderRef.current.stop();
+    }
+    if (recordingTimerRef.current) {
+      clearInterval(recordingTimerRef.current);
+      recordingTimerRef.current = null;
+    }
+    setIsRecording(false);
+  };
+
+  const handleRecordedAudio = (audioBlob: Blob) => {
+    const timestamp = Date.now();
+    const filename = `practice-recording-${new Date().toISOString().slice(0, 10)}.webm`;
+    
+    const mockUpload: MusicUpload = {
+      id: `recording-${timestamp}`,
+      file_type: 'audio',
+      filename: filename,
+      file_size: audioBlob.size,
+      upload_type: userRole,
+      analysis_status: 'completed',
+      created_at: new Date().toISOString(),
+      file_url: URL.createObjectURL(audioBlob)
+    };
+    
+    setUploads(prev => [mockUpload, ...prev]);
+    
+    toast({
+      title: "Recording saved",
+      description: `Practice recording (${formatTime(recordingTime)}) saved successfully`,
+    });
+    
+    setRecordingTime(0);
+    onUploadComplete?.();
+  };
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
     if (acceptedFiles.length === 0) return;
@@ -149,13 +268,13 @@ export const MusicUpload = ({
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'completed':
-        return <CheckCircle className="h-4 w-4 text-green-500" />;
+        return <CheckCircle className="h-4 w-4 text-music-success" />;
       case 'failed':
-        return <XCircle className="h-4 w-4 text-red-500" />;
+        return <XCircle className="h-4 w-4 text-destructive" />;
       case 'processing':
-        return <Loader2 className="h-4 w-4 text-blue-500 animate-spin" />;
+        return <Loader2 className="h-4 w-4 text-music-primary animate-spin" />;
       default:
-        return <Loader2 className="h-4 w-4 text-gray-400" />;
+        return <Loader2 className="h-4 w-4 text-muted-foreground" />;
     }
   };
 
@@ -172,6 +291,18 @@ export const MusicUpload = ({
 
   return (
     <div className="space-y-6">
+      {/* Countdown Overlay */}
+      {countdown !== null && (
+        <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center">
+          <div className="text-center">
+            <div className="text-9xl font-bold text-music-primary animate-pulse">
+              {countdown}
+            </div>
+            <p className="text-xl text-muted-foreground mt-4">Get ready to record...</p>
+          </div>
+        </div>
+      )}
+
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -179,10 +310,26 @@ export const MusicUpload = ({
               <Upload className="h-5 w-5" />
               Upload Music Files
             </CardTitle>
-            <Button variant="outline" className="gap-2">
-              <Mic className="h-4 w-4" />
-              Record Practice
-            </Button>
+            {isRecording ? (
+              <Button 
+                variant="destructive" 
+                className="gap-2"
+                onClick={stopRecording}
+              >
+                <Square className="h-4 w-4" />
+                Stop Recording ({formatTime(recordingTime)})
+              </Button>
+            ) : (
+              <Button 
+                variant="outline" 
+                className="gap-2"
+                onClick={startCountdown}
+                disabled={countdown !== null}
+              >
+                <Mic className="h-4 w-4" />
+                Record Practice
+              </Button>
+            )}
           </div>
         </CardHeader>
         <CardContent>
