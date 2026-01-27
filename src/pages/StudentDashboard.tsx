@@ -142,7 +142,7 @@ export const StudentDashboard = () => {
                 <CardContent className="p-6 text-center">
                   <Award className="h-8 w-8 text-music-warm mx-auto mb-2" />
                   <div className="text-2xl font-bold">0</div>
-                  <div className="text-sm text-muted-foreground">Feedback Received</div>
+                  <div className="text-sm text-muted-foreground">Minutes Practiced Total</div>
                 </CardContent>
               </Card>
             </div>
