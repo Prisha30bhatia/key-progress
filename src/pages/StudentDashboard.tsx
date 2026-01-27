@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import { Music, Upload, LogOut, Clock, Award } from "lucide-react";
+import { Music, Upload, LogOut, Clock, Award, Plus } from "lucide-react";
 
 interface Class {
   id: string;
@@ -148,7 +148,13 @@ export const StudentDashboard = () => {
             </div>
 
             <div className="space-y-6">
-              <h3 className="text-xl font-semibold">Your Classes</h3>
+              <div className="flex items-center justify-between">
+                <h3 className="text-xl font-semibold">Your Classes</h3>
+                <Button onClick={() => navigate('/join-class')} variant="outline" className="gap-2">
+                  <Plus className="h-4 w-4" />
+                  Join Class
+                </Button>
+              </div>
               <div className="grid md:grid-cols-2 gap-6">
                 {enrolledClasses.map((cls) => (
                   <Card key={cls.id} className="hover:shadow-lg transition-shadow">
