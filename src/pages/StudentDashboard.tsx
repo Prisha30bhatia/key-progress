@@ -158,27 +158,21 @@ export const StudentDashboard = () => {
               </div>
               <div className="grid md:grid-cols-2 gap-6">
                 {enrolledClasses.map((cls) => (
-                  <Card key={cls.id} className="hover:shadow-lg transition-shadow">
+                  <Card key={cls.id} className="hover:shadow-lg transition-shadow aspect-square flex flex-col">
                     <CardHeader>
                       <CardTitle className="flex items-center justify-between">
                         {cls.class_name}
                         <Badge variant="outline">{cls.class_code}</Badge>
                       </CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="space-y-2">
-                        <Button className="w-full gap-2">
-                          <Upload className="h-4 w-4" />
-                          Upload Recording
-                        </Button>
-                        <Button 
-                          className="w-full" 
-                          variant="outline"
-                          onClick={() => navigate(`/class/${cls.id}`)}
-                        >
-                          View Class
-                        </Button>
-                      </div>
+                    <CardContent className="flex-1 flex flex-col justify-end">
+                      <Button 
+                        className="w-full" 
+                        variant="outline"
+                        onClick={() => navigate(`/class/${cls.id}`)}
+                      >
+                        View Class
+                      </Button>
                     </CardContent>
                   </Card>
                 ))}
