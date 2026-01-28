@@ -156,9 +156,9 @@ export const StudentDashboard = () => {
                   Join Class
                 </Button>
               </div>
-              <div className="grid md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                 {enrolledClasses.map((cls) => (
-                  <Card key={cls.id} className="hover:shadow-lg transition-shadow aspect-square flex flex-col">
+                  <Card key={cls.id} className="hover:shadow-lg transition-shadow aspect-square flex flex-col max-w-[200px]">
                     <CardHeader>
                       <CardTitle className="flex items-center justify-between">
                         {cls.class_name}
