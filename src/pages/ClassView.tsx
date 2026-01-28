@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, useParams } from "react-router-dom";
 import { Music, ArrowLeft, User, Play, Clock, FileAudio, BookOpen, CheckCircle, MessageCircle, CalendarIcon } from "lucide-react";
 import { format, isSameDay } from "date-fns";
+import { PracticeGraph } from "@/components/PracticeGraph";
 
 interface Class {
   id: string;
@@ -323,6 +324,12 @@ export const ClassView = () => {
                 )}
               </CardContent>
             </Card>
+
+            {/* Practice Graph */}
+            <PracticeGraph 
+              classIds={[classId!]}
+              title="Your Practice Over Time"
+            />
           </div>
 
           {/* Calendar Section */}
