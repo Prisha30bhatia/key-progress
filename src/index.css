@@ -45,6 +45,7 @@ All colors MUST be HSL.
     --music-success: 142 76% 36%;      /* Green for checkmarks */
     --music-fun: 340 85% 65%;          /* Pink/magenta */
     --music-cool: 200 95% 40%;
+    --music-brown: 25 60% 25%;         /* Dark brown for toggle text */
     
     /* Gradients for playful effects */
     --gradient-hero: linear-gradient(135deg, hsl(var(--music-primary)), hsl(var(--music-secondary)));

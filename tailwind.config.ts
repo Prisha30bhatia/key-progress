@@ -62,7 +62,8 @@ export default {
 					warm: 'hsl(var(--music-warm))',
 					cool: 'hsl(var(--music-cool))',
 					success: 'hsl(var(--music-success))',
-					fun: 'hsl(var(--music-fun))'
+					fun: 'hsl(var(--music-fun))',
+					brown: 'hsl(var(--music-brown))'
 				},
 				sidebar: {
 					DEFAULT: 'hsl(var(--sidebar-background))',
