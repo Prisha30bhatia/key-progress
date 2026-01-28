@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { Music, Users, Copy, LogOut, Plus, Trash2 } from "lucide-react";
+import { PracticeGraph } from "@/components/PracticeGraph";
 
 interface Class {
   id: string;
@@ -255,6 +256,13 @@ export const TeacherDashboard = () => {
                 </Card>
               ))}
             </div>
+          )}
+
+          {classes.length > 0 && (
+            <PracticeGraph 
+              classIds={classes.map(c => c.id)}
+              title="Class Practice Overview"
+            />
           )}
         </div>
       </main>
