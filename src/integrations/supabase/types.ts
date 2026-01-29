@@ -149,6 +149,7 @@ export type Database = {
           created_at: string
           description: string | null
           duration_minutes: number | null
+          event_type: string
           id: string
           scheduled_at: string
           student_id: string | null
@@ -160,6 +161,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           duration_minutes?: number | null
+          event_type?: string
           id?: string
           scheduled_at: string
           student_id?: string | null
@@ -171,6 +173,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           duration_minutes?: number | null
+          event_type?: string
           id?: string
           scheduled_at?: string
           student_id?: string | null

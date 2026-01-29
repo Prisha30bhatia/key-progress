@@ -83,6 +83,7 @@ interface Lesson {
   description: string | null;
   scheduled_at: string;
   duration_minutes: number | null;
+  event_type: string;
 }
 
 interface ClassInfo {
@@ -120,7 +121,8 @@ export const StudentProfile = () => {
     description: '',
     scheduled_date: '',
     scheduled_time: '',
-    duration_minutes: '30'
+    duration_minutes: '30',
+    event_type: 'lesson'
   });
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -596,14 +598,17 @@ export const StudentProfile = () => {
           duration_minutes: parseInt(newLesson.duration_minutes) || 30,
           class_id: classId,
           teacher_id: user.id,
-          student_id: studentId
+          student_id: studentId,
+          event_type: newLesson.event_type
         });
 
       if (error) throw error;
 
+      const eventLabel = newLesson.event_type === 'lesson' ? 'Lesson' : 
+                         newLesson.event_type.charAt(0).toUpperCase() + newLesson.event_type.slice(1);
       toast({
         title: "Success",
-        description: "Lesson scheduled successfully",
+        description: `${eventLabel} scheduled successfully`,
       });
 
       setShowLessonDialog(false);
@@ -612,7 +617,8 @@ export const StudentProfile = () => {
         description: '',
         scheduled_date: '',
         scheduled_time: '',
-        duration_minutes: '30'
+        duration_minutes: '30',
+        event_type: 'lesson'
       });
 
       loadStudentData();
@@ -766,21 +772,40 @@ export const StudentProfile = () => {
                     <DialogTrigger asChild>
                       <Button size="sm" className="gap-2">
                         <Plus className="h-4 w-4" />
-                        Schedule Lesson
+                        Schedule Event
                       </Button>
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-[425px]">
                       <DialogHeader>
-                        <DialogTitle>Schedule a Lesson</DialogTitle>
+                        <DialogTitle>Schedule an Event</DialogTitle>
                       </DialogHeader>
                       <div className="space-y-4">
+                        <div>
+                          <Label htmlFor="event-type">Event Type *</Label>
+                          <Select
+                            value={newLesson.event_type}
+                            onValueChange={(value) => setNewLesson({ ...newLesson, event_type: value })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="lesson">Lesson</SelectItem>
+                              <SelectItem value="recital">Recital</SelectItem>
+                              <SelectItem value="performance">Performance</SelectItem>
+                              <SelectItem value="masterclass">Masterclass</SelectItem>
+                              <SelectItem value="workshop">Workshop</SelectItem>
+                              <SelectItem value="other">Other</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
                         <div>
                           <Label htmlFor="lesson-title">Title *</Label>
                           <Input
                             id="lesson-title"
                             value={newLesson.title}
                             onChange={(e) => setNewLesson({ ...newLesson, title: e.target.value })}
-                            placeholder="e.g., Piano Lesson"
+                            placeholder={newLesson.event_type === 'recital' ? 'e.g., Spring Recital' : 'e.g., Piano Lesson'}
                           />
                         </div>
                         <div>
@@ -789,7 +814,7 @@ export const StudentProfile = () => {
                             id="lesson-description"
                             value={newLesson.description}
                             onChange={(e) => setNewLesson({ ...newLesson, description: e.target.value })}
-                            placeholder="What will be covered in this lesson?"
+                            placeholder="What will be covered?"
                           />
                         </div>
                         <div className="grid grid-cols-2 gap-4">
@@ -827,11 +852,12 @@ export const StudentProfile = () => {
                               <SelectItem value="45">45 minutes</SelectItem>
                               <SelectItem value="60">60 minutes</SelectItem>
                               <SelectItem value="90">90 minutes</SelectItem>
+                              <SelectItem value="120">2 hours</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>
                         <Button onClick={handleCreateLesson} className="w-full">
-                          Schedule Lesson
+                          Schedule {newLesson.event_type === 'lesson' ? 'Lesson' : newLesson.event_type.charAt(0).toUpperCase() + newLesson.event_type.slice(1)}
                         </Button>
                       </div>
                     </DialogContent>
@@ -906,7 +932,7 @@ export const StudentProfile = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       <div className="w-4 h-4 rounded-full border-2" style={{ borderColor: 'hsl(221 83% 53%)' }} />
-                      <span className="text-muted-foreground">Scheduled Lesson</span>
+                      <span className="text-muted-foreground">Scheduled Event</span>
                     </div>
                   </div>
                 </CardContent>
@@ -919,31 +945,50 @@ export const StudentProfile = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Scheduled Lessons */}
+                  {/* Scheduled Events */}
                   {getLessonsForDate(selectedDate).length > 0 && (
                     <div>
-                      <h4 className="font-medium text-sm text-muted-foreground mb-2">Scheduled Lessons</h4>
+                      <h4 className="font-medium text-sm text-muted-foreground mb-2">Scheduled Events</h4>
                       <div className="space-y-2">
-                        {getLessonsForDate(selectedDate).map((lesson) => (
-                          <div key={lesson.id} className="border rounded-lg p-3 bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
-                            <div className="flex items-start justify-between">
-                              <div>
-                                <h4 className="font-medium">{lesson.title}</h4>
-                                <p className="text-sm text-muted-foreground">
-                                  {format(new Date(lesson.scheduled_at), 'h:mm a')} • {lesson.duration_minutes} min
-                                </p>
-                                {lesson.description && (
-                                  <p className="text-sm text-muted-foreground mt-1">
-                                    {lesson.description}
+                        {getLessonsForDate(selectedDate).map((lesson) => {
+                          const eventType = lesson.event_type || 'lesson';
+                          const badgeColors: Record<string, string> = {
+                            lesson: 'border-blue-500 text-blue-600',
+                            recital: 'border-purple-500 text-purple-600',
+                            performance: 'border-pink-500 text-pink-600',
+                            masterclass: 'border-amber-500 text-amber-600',
+                            workshop: 'border-green-500 text-green-600',
+                            other: 'border-gray-500 text-gray-600'
+                          };
+                          const bgColors: Record<string, string> = {
+                            lesson: 'bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800',
+                            recital: 'bg-purple-50 dark:bg-purple-950/20 border-purple-200 dark:border-purple-800',
+                            performance: 'bg-pink-50 dark:bg-pink-950/20 border-pink-200 dark:border-pink-800',
+                            masterclass: 'bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800',
+                            workshop: 'bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800',
+                            other: 'bg-gray-50 dark:bg-gray-950/20 border-gray-200 dark:border-gray-800'
+                          };
+                          return (
+                            <div key={lesson.id} className={`border rounded-lg p-3 ${bgColors[eventType] || bgColors.lesson}`}>
+                              <div className="flex items-start justify-between">
+                                <div>
+                                  <h4 className="font-medium">{lesson.title}</h4>
+                                  <p className="text-sm text-muted-foreground">
+                                    {format(new Date(lesson.scheduled_at), 'h:mm a')} • {lesson.duration_minutes} min
                                   </p>
-                                )}
+                                  {lesson.description && (
+                                    <p className="text-sm text-muted-foreground mt-1">
+                                      {lesson.description}
+                                    </p>
+                                  )}
+                                </div>
+                                <Badge variant="outline" className={badgeColors[eventType] || badgeColors.lesson}>
+                                  {eventType.charAt(0).toUpperCase() + eventType.slice(1)}
+                                </Badge>
                               </div>
-                              <Badge variant="outline" className="border-blue-500 text-blue-600">
-                                Lesson
-                              </Badge>
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   )}
