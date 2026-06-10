@@ -268,14 +268,14 @@ export const AssignmentViewer = () => {
 
           {/* Sheet Music Viewer */}
           <div className="lg:col-span-3">
-            <Card className="h-[600px]">
+            <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Music className="h-5 w-5" />
                   Sheet Music
                 </CardTitle>
               </CardHeader>
-              <CardContent className="h-[calc(100%-80px)] overflow-auto">
+              <CardContent>
                 {getCurrentSheetMusic() ? (
                   <div className="w-full min-h-full">
                     <img 
