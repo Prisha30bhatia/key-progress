@@ -10,10 +10,11 @@ import {
   Music,
   BookOpen,
   CheckCircle,
-  Upload
+  Info
 } from "lucide-react";
-import { MusicUpload } from "@/components/MusicUpload";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PracticeSession } from "@/components/practice/PracticeSession";
+import { PracticeHistory } from "@/components/practice/PracticeHistory";
+import { detectScoreFormat, isPlayableFormat } from "@/lib/practice/scoreLoaders";
 
 interface Assignment {
   id: string;
@@ -44,7 +45,8 @@ export const AssignmentViewer = () => {
   const [assignmentFiles, setAssignmentFiles] = useState<AssignmentFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentFileIndex, setCurrentFileIndex] = useState(0);
-  const [showMusicUpload, setShowMusicUpload] = useState(false);
+  const [role, setRole] = useState<string | null>(null);
+  const [historyKey, setHistoryKey] = useState(0);
 
   useEffect(() => {
     if (assignmentId) {
@@ -54,6 +56,12 @@ export const AssignmentViewer = () => {
 
   const loadAssignmentData = async () => {
     try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data: profile } = await supabase.from('profiles').select('role').eq('user_id', user.id).maybeSingle();
+        setRole(profile?.role ?? null);
+      }
+
       // Get assignment data
       const { data: assignmentData, error: assignmentError } = await supabase
         .from('assignments')
@@ -73,6 +81,14 @@ export const AssignmentViewer = () => {
 
       if (filesError) throw filesError;
       setAssignmentFiles(filesData || []);
+
+      // Open the first file that can be played for feedback, if there is one.
+      const combined = [
+        ...(assignmentData.sheet_music_url ? [{ filename: assignmentData.sheet_music_filename || assignmentData.sheet_music_url }] : []),
+        ...(filesData || []),
+      ];
+      const playable = combined.findIndex((f) => isPlayableFormat(detectScoreFormat(f.filename)));
+      setCurrentFileIndex(playable >= 0 ? playable : 0);
 
     } catch (error: any) {
       toast({
@@ -112,15 +128,9 @@ export const AssignmentViewer = () => {
     }
   };
 
-  const getCurrentSheetMusic = () => {
-    if (assignmentFiles.length > 0) {
-      return supabase.storage.from('sheet-music').getPublicUrl(assignmentFiles[currentFileIndex].file_url).data.publicUrl;
-    }
-    if (assignment?.sheet_music_url) {
-      return assignment.sheet_music_url;
-    }
-    return null;
-  };
+  // Files are stored with their full public URL; older rows may hold a storage path instead.
+  const resolveFileUrl = (fileUrl: string) =>
+    /^https?:\/\//.test(fileUrl) ? fileUrl : supabase.storage.from('sheet-music').getPublicUrl(fileUrl).data.publicUrl;
 
   if (loading) {
     return (
@@ -147,9 +157,13 @@ export const AssignmentViewer = () => {
   }
 
   const allFiles = [
-    ...(assignment.sheet_music_url ? [{ id: 'legacy', file_url: assignment.sheet_music_url, filename: assignment.sheet_music_filename || 'Sheet Music' }] : []),
+    ...(assignment.sheet_music_url ? [{ id: 'legacy', file_url: assignment.sheet_music_url, filename: assignment.sheet_music_filename || assignment.sheet_music_url }] : []),
     ...assignmentFiles
   ];
+  const currentFile = allFiles[currentFileIndex] ?? allFiles[0];
+  const currentUrl = currentFile ? resolveFileUrl(currentFile.file_url) : null;
+  const currentFormat = currentFile ? detectScoreFormat(currentFile.filename || currentFile.file_url) : "unknown";
+  const isTeacher = role === 'teacher';
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-secondary/30 to-background">
@@ -197,10 +211,6 @@ export const AssignmentViewer = () => {
                   Mark Complete
                 </Button>
               )}
-              <Button onClick={() => setShowMusicUpload(true)} size="sm" variant="outline">
-                <Upload className="h-3 w-3 mr-1" />
-                Upload Music
-              </Button>
             </div>
           </div>
         </div>
@@ -256,7 +266,10 @@ export const AssignmentViewer = () => {
                           className="w-full justify-start text-xs"
                           onClick={() => setCurrentFileIndex(index)}
                         >
-                          {file.filename}
+                          <span className="truncate">{file.filename}</span>
+                          {isPlayableFormat(detectScoreFormat(file.filename)) && (
+                            <span className="ml-auto pl-2 text-[10px] uppercase opacity-70">feedback</span>
+                          )}
                         </Button>
                       ))}
                     </div>
@@ -264,6 +277,9 @@ export const AssignmentViewer = () => {
                 )}
               </CardContent>
             </Card>
+            <div className="mt-6">
+              <PracticeHistory assignmentId={assignment.id} showStudentNames={isTeacher} refreshKey={historyKey} />
+            </div>
           </div>
 
           {/* Sheet Music Viewer */}
@@ -276,20 +292,37 @@ export const AssignmentViewer = () => {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                {getCurrentSheetMusic() ? (
-                  <div className="w-full min-h-full">
-                    <img 
-                      src={getCurrentSheetMusic()!} 
-                      alt="Sheet Music"
-                      className="w-full h-auto"
-                    />
-                  </div>
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                {!currentFile || !currentUrl ? (
+                  <div className="w-full h-full flex items-center justify-center text-muted-foreground py-12">
                     <div className="text-center">
                       <Music className="h-12 w-12 mx-auto mb-4 opacity-50" />
                       <p>No sheet music available for this assignment</p>
                     </div>
+                  </div>
+                ) : isPlayableFormat(currentFormat) ? (
+                  <PracticeSession
+                    key={currentUrl}
+                    assignmentId={assignment.id}
+                    fileUrl={currentUrl}
+                    filename={currentFile.filename}
+                    saveAttempts={!isTeacher}
+                    onAttemptSaved={() => setHistoryKey((k) => k + 1)}
+                  />
+                ) : (
+                  <div className="space-y-4">
+                    <div className="flex items-start gap-2 rounded-md border bg-muted/40 p-3 text-sm">
+                      <Info className="h-4 w-4 mt-0.5 shrink-0" />
+                      <p>
+                        {isTeacher
+                          ? "To give students note-by-note feedback, also upload this piece as MusicXML (.musicxml, .mxl) or MIDI (.mid). Most notation apps export MusicXML, and MuseScore (free) can import a PDF and save it as MusicXML."
+                          : "This file can be read but not checked. Note-by-note feedback works when your teacher adds the piece as a MusicXML or MIDI file."}
+                      </p>
+                    </div>
+                    {currentFormat === 'pdf' ? (
+                      <iframe src={currentUrl} title={currentFile.filename} className="w-full h-[80vh] rounded border" />
+                    ) : (
+                      <img src={currentUrl} alt="Sheet music" className="w-full h-auto" />
+                    )}
                   </div>
                 )}
               </CardContent>
@@ -297,26 +330,6 @@ export const AssignmentViewer = () => {
           </div>
         </div>
       </main>
-
-      {/* Music Upload Dialog */}
-      <Dialog open={showMusicUpload} onOpenChange={setShowMusicUpload}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Upload Music Files</DialogTitle>
-          </DialogHeader>
-          <MusicUpload 
-            assignmentId={assignment?.id || ''}
-            userRole="student"
-            onUploadComplete={() => {
-              toast({
-                title: "Upload complete",
-                description: "Your music file has been uploaded successfully",
-              });
-              loadAssignmentData();
-            }}
-          />
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };
