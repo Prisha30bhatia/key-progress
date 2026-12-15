@@ -218,6 +218,74 @@ export type Database = {
         }
         Relationships: []
       }
+      practice_attempts: {
+        Row: {
+          accuracy: number
+          assignment_id: string
+          correct_notes: number
+          created_at: string
+          extra_notes: number
+          feedback: Json
+          file_url: string | null
+          id: string
+          input_method: string
+          measure_end: number | null
+          measure_start: number | null
+          missed_notes: number
+          student_id: string
+          tempo_bpm: number | null
+          timing_score: number | null
+          total_notes: number
+          wrong_notes: number
+        }
+        Insert: {
+          accuracy?: number
+          assignment_id: string
+          correct_notes?: number
+          created_at?: string
+          extra_notes?: number
+          feedback?: Json
+          file_url?: string | null
+          id?: string
+          input_method: string
+          measure_end?: number | null
+          measure_start?: number | null
+          missed_notes?: number
+          student_id: string
+          tempo_bpm?: number | null
+          timing_score?: number | null
+          total_notes?: number
+          wrong_notes?: number
+        }
+        Update: {
+          accuracy?: number
+          assignment_id?: string
+          correct_notes?: number
+          created_at?: string
+          extra_notes?: number
+          feedback?: Json
+          file_url?: string | null
+          id?: string
+          input_method?: string
+          measure_end?: number | null
+          measure_start?: number | null
+          missed_notes?: number
+          student_id?: string
+          tempo_bpm?: number | null
+          timing_score?: number | null
+          total_notes?: number
+          wrong_notes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_attempts_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "assignments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       practice_sessions: {
         Row: {
           class_id: string

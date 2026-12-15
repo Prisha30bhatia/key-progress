@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { SHEET_MUSIC_ACCEPT } from "@/lib/practice/scoreLoaders";
 import { 
   Music, 
   ArrowLeft, 
@@ -291,7 +292,7 @@ export const StudentProfile = () => {
   const handleFileSelect = () => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.pdf,image/*';
+    input.accept = SHEET_MUSIC_ACCEPT;
     input.onchange = (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (file) {
@@ -304,7 +305,7 @@ export const StudentProfile = () => {
   const handleEditFileSelect = () => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.pdf,image/*';
+    input.accept = SHEET_MUSIC_ACCEPT;
     input.onchange = (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (file) {
@@ -1150,12 +1151,12 @@ export const StudentProfile = () => {
                                 className="gap-2"
                               >
                                 <Upload className="h-4 w-4" />
-                                Upload PDF/Image
+                                Upload Sheet Music
                               </Button>
                             </div>
                           )}
                           <p className="text-xs text-muted-foreground">
-                            Upload sheet music as PDF or image. On mobile, you can take a photo directly.
+                            For note-by-note feedback on what the student plays, upload MusicXML (.musicxml, .mxl) or MIDI (.mid). PDFs and photos are shown to the student but can't be checked.
                           </p>
                         </div>
                       </div>
@@ -1338,7 +1339,7 @@ export const StudentProfile = () => {
                                   </Button>
                                 </div>
                                 <p className="text-xs text-muted-foreground">
-                                  Upload additional sheet music files. All files will be available to the student.
+                                  Upload additional sheet music files. All files will be available to the student. Add a MusicXML or MIDI file to turn on practice feedback.
                                 </p>
                               </div>
                             </div>
@@ -1381,6 +1382,13 @@ export const StudentProfile = () => {
                                 {assignment.difficulty_level && (
                                   <Badge variant="outline">{assignment.difficulty_level}</Badge>
                                 )}
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => navigate(`/assignment/${assignment.id}`)}
+                                >
+                                  Practice results
+                                </Button>
                                 <Button
                                   size="sm"
                                   variant="outline"

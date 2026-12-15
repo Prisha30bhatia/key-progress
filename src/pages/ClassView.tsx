@@ -506,17 +506,15 @@ export const ClassView = () => {
                                 </div>
                               )}
                             </div>
-                            {!assignment.completed_at && (
-                              <Button 
-                                size="sm" 
-                                variant="outline" 
-                                onClick={() => navigate(`/assignment/${assignment.id}`)}
-                                className="ml-4"
-                              >
-                                <CheckCircle className="h-3 w-3 mr-1" />
-                                View Assignment
-                              </Button>
-                            )}
+                            <Button 
+                              size="sm" 
+                              variant="outline" 
+                              onClick={() => navigate(`/assignment/${assignment.id}`)}
+                              className="ml-4"
+                            >
+                              <CheckCircle className="h-3 w-3 mr-1" />
+                              {assignment.completed_at ? "Practice" : "View & Practice"}
+                            </Button>
                           </div>
                         </CardContent>
                       </Card>
